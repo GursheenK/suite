@@ -166,6 +166,8 @@ bench --site yoursite migrate
 
 Install [Bench](https://github.com/frappe/bench) and create a Frappe site by following the [Frappe Framework installation guide](https://docs.frappe.io/framework/user/en/installation).
 
+The build runs pnpm, so install pnpm 12 first.
+
 From your bench directory, get and install Suite:
 
 ```bash

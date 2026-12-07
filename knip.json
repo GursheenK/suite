@@ -23,7 +23,8 @@
         "frontend/src/apps/sheets/collab/converter-entry.ts",
         "frontend/src/apps/sheets/engine/difftest/compare-engines.js",
         "frontend/src/apps/sheets/engine/difftest/run.js",
-        "scripts/generate-pwa-assets.mjs"
+        "scripts/generate-pwa-assets.mjs",
+        "scripts/yarn-to-pnpm.mjs"
       ],
       "project": [
         "realtime/**/*.js",
