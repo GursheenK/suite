@@ -5,7 +5,7 @@ import { CharacterCount } from '@tiptap/extensions'
 import { Heading, ImageGroup, ImageViewer, type StarterKitOptions } from 'frappe-ui/editor'
 import type { Component } from 'vue'
 
-import { BlockLayout } from '@/apps/writer/extensions/block-layout'
+import { BlockIndent, BlockLayout } from '@/apps/writer/extensions/block-layout'
 import { BlurredSelection } from '@/apps/writer/extensions/blurred-selection'
 import { CaretAtEyeLevel } from '@/apps/writer/extensions/caret-at-eye-level'
 import CleanStyles from '@/apps/writer/extensions/clean-styles'
@@ -66,6 +66,7 @@ const EDITING_EXTENSIONS: AnyExtension[] = [
   EmbedExtension,
   ExtendedParagraph,
   BlockLayout,
+  BlockIndent,
   CoreEditorExtension,
   PageBreakExtension,
   CharacterCount,
