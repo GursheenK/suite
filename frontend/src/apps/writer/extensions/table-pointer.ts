@@ -3,6 +3,8 @@ import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state'
 import { cellAround, CellSelection, columnResizingPluginKey, isInTable } from '@tiptap/pm/tables'
 import type { EditorView } from '@tiptap/pm/view'
 
+import { isSuggestionOpen } from './suggestion-open'
+
 export const TablePointer = Extension.create({
   name: 'tablePointer',
   priority: 300,
@@ -18,7 +20,7 @@ export const TablePointer = Extension.create({
           if (!isCellKey(event) || !isEditingCell(view)) return false
           if (
             event.key === 'Tab' &&
-            !isSuggestionOpen(view) &&
+            !isSuggestionOpen(view.state) &&
             indentListItem(editor, event.shiftKey)
           ) {
             return true
@@ -81,20 +83,6 @@ function isCellKey(event: KeyboardEvent) {
 function isPlainKey(event: KeyboardEvent, key: string, shift = false) {
   const hasModifier = event.shiftKey !== shift || event.ctrlKey || event.metaKey || event.altKey
   return event.key === key && !hasModifier && !event.isComposing
-}
-
-function isSuggestionOpen(view: EditorView) {
-  return view.state.plugins.some((plugin) => {
-    const state: unknown = plugin.getState(view.state)
-    return (
-      !!state &&
-      typeof state === 'object' &&
-      'query' in state &&
-      'range' in state &&
-      'active' in state &&
-      state.active === true
-    )
-  })
 }
 
 function indentListItem(editor: Editor, outdent: boolean) {

@@ -4,6 +4,7 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/p
 
 import { mapRanges, rangesChangedBy, type Range } from './ranges'
 import { isReceived } from './received-content-guard'
+import { isSuggestionOpen } from './suggestion-open'
 
 const PIXELS = /^(-?\d+)px$/
 
@@ -94,6 +95,10 @@ function shiftIndent(editor: Editor, step: number) {
   const blocks = blocksToIndent(doc, selection.from, selection.to)
   if (!editor.isEditable || !blocks.length) {
     return false
+  }
+
+  if (isSuggestionOpen(editor.state)) {
+    return true
   }
 
   return editor.commands.command(({ tr }) => {

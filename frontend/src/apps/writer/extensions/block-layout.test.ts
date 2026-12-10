@@ -141,6 +141,16 @@ describe('BlockIndent', () => {
     expect(blockIndents(instance)).toEqual([null])
   })
 
+  it('keeps Tab without indenting while the slash menu is open', () => {
+    const instance = mountEditor('<p style="margin-left: 24px !important">one</p>')
+    instance.commands.setTextSelection(4)
+    instance.commands.insertContent(' /')
+    expect(press(instance, 'Tab')).toBe(true)
+    expect(blockIndents(instance)).toEqual([24])
+    expect(press(instance, 'Shift-Tab')).toBe(true)
+    expect(blockIndents(instance)).toEqual([24])
+  })
+
   it('clears the indent of paragraphs that become list items', () => {
     const instance = mountEditor(
       '<p style="margin-left: 48px !important">one</p><p style="margin-left: 24px !important">two</p>',
