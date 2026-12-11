@@ -13,12 +13,10 @@ from typing import Annotated
 
 import frappe
 from frappe.flow import Agent, ToolContext, is_enabled, tool
-from frappe.utils import add_to_date, now_datetime
 
 from suite.writer import agent
 
 AGENT_NAME = "suite/Writer"
-RUNS_AN_HOUR = 20
 HOME_EXPIRY = 24 * 60 * 60
 INSTRUCTIONS = """\
 You answer a comment someone left on a Writer document. Your answer becomes a reply in that comment's thread.
@@ -147,20 +145,9 @@ def agents() -> list[Agent]:
 
 
 def refusal() -> str | None:
-    """Say why the user's comment can't start a run now, or answer None."""
+    """Say why Flow can't run a comment on this site, or answer None."""
     if not is_enabled() or not frappe.db.get_value("Flow Agent", AGENT_NAME, "enabled"):
         return "Flow is not set up on this site."
-
-    runs = frappe.db.count(
-        "Flow Run",
-        {
-            "owner": frappe.session.user,
-            "reference_doctype": agent.THREAD,
-            "creation": (">", add_to_date(now_datetime(), hours=-1)),
-        },
-    )
-    if runs >= RUNS_AN_HOUR:
-        return f"You asked Flow {RUNS_AN_HOUR} times in the last hour. Ask again later."
 
     return None
 

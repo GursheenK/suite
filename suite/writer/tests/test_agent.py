@@ -1,6 +1,8 @@
+import io
 import os
 import sys
 import uuid
+import zipfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -131,6 +133,15 @@ class TestWriterAgent(DriveCallbackCase):
         frappe.set_user(OUTSIDER)
         self.assertEqual(agent.find(title), [])
 
+    def test_find_reaches_a_document_behind_newer_files_that_match(self):
+        title = f"Crowded {uuid.uuid4().hex[:8]}"
+        node = self.create("Here.", title)
+        for number in range(20):
+            uploaded = drive.store_file(self.folder, f"{title} {number}.docx", word_file())
+            self.addCleanup(self.delete_document, uploaded)
+
+        self.assertEqual([row["node"] for row in agent.find(title)], [node])
+
     def test_a_comment_starts_a_run_only_when_it_asks_flow(self):
         node = self.create("First.")
         with (
@@ -170,15 +181,30 @@ class TestWriterAgent(DriveCallbackCase):
 
         self.assertEqual(started, [(READER, (thread, node, "@Flow what is this about?"))])
 
+    def test_a_user_starts_at_most_twenty_comment_runs_an_hour(self):
+        node = self.create("First.")
+        thread = self.comment(node, "@flow sum this up")
+        self.addCleanup(frappe.cache.delete_value, agent.runs_key(WRITER))
+        started: list[str] = []
+        flow = SimpleNamespace(refusal=lambda: None, run=lambda *args: started.append(args[0]))
+
+        with patch.dict(sys.modules, {"suite.writer.flow": flow}):
+            for _ask in range(21):
+                agent.start(thread, node, "@flow sum this up")
+
+        self.assertEqual(len(started), 20)
+        self.assertEqual(
+            self.replies(thread), [(WRITER, "Flow", "You asked Flow 20 times this hour. Ask again later.")]
+        )
+
     def test_with_no_flow_a_flow_comment_is_only_a_comment(self):
         node = self.create("First.")
         with patch.object(frappe, "enqueue") as enqueue:
-            thread = self.comment(node, "@flow sum this up")
+            self.comment(node, "@flow sum this up")
 
         self.assertEqual(enqueue.call_count, 0)
         [opened] = drive.comment_threads(node)
         self.assertEqual(len(opened["comments"]), 1)
-        self.assertTrue(thread)
 
     def test_flow_that_cant_run_says_so_once_in_the_thread(self):
         node = self.create("First.")
@@ -217,6 +243,16 @@ class TestWriterAgent(DriveCallbackCase):
             order_by="creation",
         )
         return [(row.author, row.agent_via, row.content) for row in rows[1:]]
+
+
+def word_file() -> io.BytesIO:
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        archive.writestr("[Content_Types].xml", "<Types/>")
+        archive.writestr("word/document.xml", "<w:document/>")
+
+    stream.seek(0)
+    return stream
 
 
 class TestWithoutFlow(UnitTestCase):

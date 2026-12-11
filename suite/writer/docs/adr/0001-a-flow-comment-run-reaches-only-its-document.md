@@ -31,7 +31,8 @@ removes what is there.
   somewhere else.
 - A comment starts a run only when its author is the signed-in user, and never
   when it is the agent's own reply. So a reply that says `@flow` starts nothing.
-- One user starts at most 20 comment runs an hour.
+- One user starts at most 20 comment runs an hour. Each ask takes a count in
+  Redis before Flow starts, so comments sent at once can't all pass it.
 - Suite works with no Flow. `suite.writer.flow` is the only module that imports
   `frappe.flow`. Flow reads it through the `flow_tools` and `flow_agents` hooks,
   and a comment imports it only when Frappe has Flow. With Flow but no model,
