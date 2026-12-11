@@ -16,9 +16,10 @@ which supplies the node id, the node title, `drive_check`, `drive_touch`, and
 title, the grants, the lifecycle, the versions, the comments, and the byte
 charge; the app owns the body.
 
-The fifteen calls an app makes are `check`, `throw_again`, `touch`, `take_version`,
-`create_document`, `import_document`, `copy`, `adopt_media`, `get_node`, `read_file`,
-`stream_file`, `push_preview`, `comment_threads`, `has_blank_old_comment`, and `install_threads`. Nothing lower flows from an app to Drive. The `ContentTypeSpec` callbacks flow the other
+The seventeen calls an app makes are `check`, `throw_again`, `touch`, `take_version`,
+`create_document`, `import_document`, `copy`, `adopt_media`, `get_node`, `search`, `read_file`,
+`stream_file`, `push_preview`, `comment_threads`, `agent_reply`, `has_blank_old_comment`, and
+`install_threads`. Nothing lower flows from an app to Drive. The `ContentTypeSpec` callbacks flow the other
 way, when Drive asks an app to work with its own document body. Each one
 imports its workflow inside the call, so importing `suite.drive` for byte
 accounting alone does not load the node, preview, and imaging modules.
@@ -445,6 +446,15 @@ def get_node(node: str) -> NodeShape:
     return node_shape(get(_principals(), node))
 
 
+def search(term: str, *, types: Iterable[str] = (), limit: int = 20) -> list[NodeShape]:
+    """Answer the Active nodes of `types` the caller can read whose title holds `term`, as `GET views/search` does."""
+    from suite.drive._core.nodes import views
+    from suite.drive.http.shapes import node_shapes
+
+    found = views(_principals(), "search", term=term, limit=limit, listing_types=tuple(types))
+    return node_shapes(found["rows"])
+
+
 def node_owner(node: str) -> str:
     """Answer the user who owns one node. No role is checked; an unknown node raises `DriveNotFound`."""
     from suite.drive._core.nodes import node_owner as _node_owner
@@ -558,6 +568,22 @@ def comment_threads(node: str) -> list[dict]:
     from suite.drive._core.comments import comment_threads as _comment_threads
 
     return _comment_threads(_principals(), node)
+
+
+def agent_reply(thread: str, text: str, agent: Agent) -> str:
+    """Reply in a thread as the caller working through `agent`, naming no one, cut to fit; needs COMMENT.
+
+    A model wrote the words from text anyone who comments can write, so an `@` in them neither notifies
+    nor shares the document.
+    """
+    import dataclasses
+
+    from suite.drive._core.comments import MAX_COMMENT_BYTES, reply
+
+    if len(text.encode("utf-8")) > MAX_COMMENT_BYTES:
+        text = text.encode("utf-8")[: MAX_COMMENT_BYTES - 3].decode("utf-8", "ignore") + "..."
+
+    return reply(dataclasses.replace(_principals(), agent=agent), thread, text, names_no_one=True).name
 
 
 def has_blank_old_comment(new_threads: list[dict]) -> bool:
@@ -752,6 +778,7 @@ __all__ = (
     "adopt_media",
     "agent_columns",
     "agent_for_request",
+    "agent_reply",
     "begin_drive_write",
     "bind_legacy_storage_reservation",
     "check",
@@ -793,6 +820,7 @@ __all__ = (
     "resolve_share_link",
     "rollback_savepoint",
     "root_locations",
+    "search",
     "set_user_active",
     "store_file",
     "stored_agent",

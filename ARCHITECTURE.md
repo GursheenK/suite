@@ -301,6 +301,11 @@ points to Mail's package-root `refresh_storage`. Drive asks Suite Core to measur
 site's storage row, when an addition finds storage unmeasured. A failed measurement keeps the site from
 measuring again for a minute; a successful one does not.
 
+Writer adapts Frappe's agent runtime, Flow (`frappe.flow`). `suite/writer/flow.py` is the only module
+that imports it, and only the `flow_tools` and `flow_agents` hooks and a `@flow` comment load it. The
+tools themselves are Flow-free calls in `suite/writer/agent.py`, so Suite works with no Flow. A comment
+run reaches only the document it was asked on ([ADR](suite/writer/docs/adr/0001-a-flow-comment-run-reaches-only-its-document.md)).
+
 1. Introduce a seam only when behavior genuinely varies or a remote/external dependency requires one.
 2. A proposed seam SHOULD have at least two justified adapters.
 3. HTTP and WebDAV are adapters into the same Drive workflows; they MUST NOT own Drive policy.

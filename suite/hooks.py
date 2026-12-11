@@ -233,7 +233,21 @@ doc_events = {
         "on_update": ["suite.mail.email_suggestions.clear_directory_addresses"],
         "on_trash": ["suite.mail.email_suggestions.clear_directory_addresses"],
     },
+    "Drive Comment": {
+        "after_insert": ["suite.writer.agent.on_comment"],
+    },
 }
+
+flow_tools = [
+    "suite.writer.flow.find_documents",
+    "suite.writer.flow.read_document",
+    "suite.writer.flow.create_document",
+    "suite.writer.flow.append_to_document",
+    "suite.writer.flow.replace_document",
+    "suite.writer.flow.read_commented_document",
+    "suite.writer.flow.append_to_commented_document",
+]
+flow_agents = ["suite.writer.flow.agents"]
 
 user_invitation = {
     "allowed_roles": {

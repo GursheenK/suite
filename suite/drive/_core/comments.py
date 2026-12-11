@@ -137,6 +137,8 @@ def insert_reply(
     via_link: str | None,
     author_name: str | None,
     client_id: str | None,
+    *,
+    names_no_one: bool = False,
 ) -> str:
     """Insert a reply into a thread and record it; answer the comment."""
     comment, mentions, reached = _insert_comment(
@@ -147,6 +149,7 @@ def insert_reply(
         via_link,
         author_name=author_name,
         client_id=client_id,
+        names_no_one=names_no_one,
     )
     resolved = bool(thread_row.resolved)
     activity = record_comment(
@@ -184,14 +187,19 @@ def reply(
     *,
     author_name: str | None = None,
     client_id: str | None = None,
+    names_no_one: bool = False,
 ) -> frappe._dict:
-    """Append a server-authored reply to an existing thread; answer the comment row, the first one on a resend."""
-    _validate_text(text)
+    """Append a server-authored reply to an existing thread; answer the comment row, the first one on a resend.
+
+    `names_no_one` keeps every `@` in the text as words: the reply notifies and shares with nobody.
+    """
+    _validate_text(text, names_anyone=not names_no_one)
     validate_client_id(client_id)
     savepoint = f"drive_comment_reply_{uuid4().hex[:12]}"
     frappe.db.savepoint(savepoint)
     try:
-        lock_tree_to_share(principals, _thread(thread).node, text)
+        if not names_no_one:
+            lock_tree_to_share(principals, _thread(thread).node, text)
         thread_row, node = _locked_thread(thread)
         via_link = require(node, COMMENT, principals)
         _require_document(node)
@@ -204,7 +212,9 @@ def reply(
             frappe.db.release_savepoint(savepoint)
             return _comment_view(sent.name)
 
-        comment = insert_reply(principals, thread_row, node, text, via_link, author_name, client_id)
+        comment = insert_reply(
+            principals, thread_row, node, text, via_link, author_name, client_id, names_no_one=names_no_one
+        )
     except Exception as exc:
         rollback_savepoint(savepoint, exc)
         raise
@@ -765,10 +775,11 @@ def _insert_comment(
     *,
     author_name: str | None,
     client_id: str | None,
+    names_no_one: bool = False,
 ) -> tuple[str, list[str], dict[str, str | None]]:
     """Insert a comment; answer it, the people it names and the ones to notify."""
     guest_name = _guest_name(principals, author_name)
-    mentions, picked = _mentions_by(principals, node, text, via_link)
+    mentions, picked = ([], set()) if names_no_one else _mentions_by(principals, node, text, via_link)
     reached = reach_mentioned(principals, node, mentions, picked)
     row = frappe.get_doc(
         {
@@ -1045,14 +1056,14 @@ def validate_client_id(client_id: str | None) -> None:
         )
 
 
-def _validate_text(text: object) -> None:
+def _validate_text(text: object, *, names_anyone: bool = True) -> None:
     if not isinstance(text, str) or not text.strip():
         raise frappe.ValidationError(_("Drive comment text is required"))
 
     if len(text.encode("utf-8")) > MAX_COMMENT_BYTES:
         frappe.throw(_("Drive comment text must be at most 64 KB"), frappe.ValidationError)
 
-    if len({user.casefold() for user in _written_mentions(text)}) > MAX_MENTIONS:
+    if names_anyone and len({user.casefold() for user in _written_mentions(text)}) > MAX_MENTIONS:
         frappe.throw(
             _("A comment can mention at most {0} people").format(MAX_MENTIONS), frappe.ValidationError
         )
