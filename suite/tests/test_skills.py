@@ -8,9 +8,13 @@ below is left out of the catalog, or stops a migrate, so an agent never sees it.
 import json
 import re
 import unittest
+from importlib import import_module
 from pathlib import Path
 
 import yaml
+
+from suite.composition.http import match_route
+from suite.composition.registrations import HTTP_OWNERS
 
 SKILLS = Path(__file__).parents[2] / "skills"
 FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.S)
@@ -19,6 +23,9 @@ MAX_FILE_BYTES = 256 * 1024
 MAX_FILES = 512
 LINK = re.compile(r"\]\(([^)#\s]*)(?:#([^)\s]*))?\)")
 HEADING = re.compile(r"^#+ +(.+?) *$", re.M)
+CALL = re.compile(
+    r"(?:\b(GET|POST|PUT|PATCH|DELETE) \"?(?:\$SITE)?)?/api/suite/([a-z]+)/((?:<[^>]*>|[\w/.$-])+)"
+)
 
 
 def skill_folders() -> list[Path]:
@@ -35,6 +42,12 @@ def local_links():
 def anchors(markdown: Path) -> set[str]:
     headings = HEADING.findall(markdown.read_text(encoding="utf-8"))
     return {re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-") for heading in headings}
+
+
+def named_routes():
+    for markdown in SKILLS.rglob("*.md"):
+        for method, owner, path in CALL.findall(markdown.read_text(encoding="utf-8")):
+            yield method, owner, re.sub(r"<[^>]*>|\$\w+", "x", path).rstrip("/.")
 
 
 class SkillFolders(unittest.TestCase):
@@ -107,3 +120,27 @@ class SkillFolders(unittest.TestCase):
         for markdown, resolved, anchor in links:
             with self.subTest(file=markdown.relative_to(SKILLS), link=f"{resolved.name}#{anchor}"):
                 self.assertIn(anchor, anchors(resolved))
+
+    def test_every_sign_in_keeps_the_key_out_of_the_chat(self):
+        texts = {path: path.read_text(encoding="utf-8") for path in SKILLS.rglob("*.md")}
+        signed_in = {path: text for path, text in texts.items() if "Authorization: token" in text}
+        self.assertTrue(signed_in, "no skill shows the sign-in header")
+        for markdown, text in signed_in.items():
+            with self.subTest(file=markdown.relative_to(SKILLS)):
+                self.assertNotRegex(
+                    text,
+                    r"Authorization: token (?!\$FRAPPE_API_KEY:\$FRAPPE_API_SECRET\b)",
+                    "the key comes from the environment",
+                )
+                self.assertIn("never use one pasted there", text)
+
+    def test_every_route_a_skill_names_is_one_suite_serves(self):
+        calls = set(named_routes())
+        self.assertTrue(calls, "the route pattern finds no routes")
+        for method, owner, path in sorted(calls):
+            with self.subTest(route=f"{method} {owner}/{path}".strip()):
+                module, name = HTTP_OWNERS[owner].rsplit(".", 1)
+                routes = getattr(import_module(module), name).routes
+                served = {route.method for route in routes if match_route(route, path) is not None}
+                self.assertTrue(served, "no route has this path")
+                self.assertIn(method, {"", *served}, "the path takes another method")
