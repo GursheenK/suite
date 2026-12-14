@@ -50,12 +50,15 @@ class MarkOnboarded(AccountTestBase):
             mock.patch("suite.api.account.uses_suite_setup_wizard", return_value=True)
         )
         self.enterContext(mock.patch("suite.api.account.build_setup_args", return_value={"country": "India"}))
+        self.switch = self.enterContext(mock.patch("suite.api.account.user_context"))
         self.frappe.is_setup_complete.return_value = False
 
     def test_runs_engine_when_suite_is_the_wizard_and_setup_is_open(self):
+        self.frappe.get_roles.return_value = ["Suite Admin", "System Manager"]
         account.mark_onboarded(timezone="Asia/Kolkata")
         self.admin.assert_called_once_with()
         self.engine.assert_called_once_with(country="India")
+        self.switch.assert_not_called()
         self.frappe.db.set_single_value.assert_called_once_with("Suite Settings", "is_onboarded", 1)
 
     def test_skips_engine_unless_suite_wizard_and_setup_open(self):
@@ -180,3 +183,24 @@ class GetUsersOnSite(IntegrationTestCase):
         self.assertEqual(member.user_type, "Website User")
 
         self.assertIn(member.name, [user["name"] for user in account.get_users()])
+
+
+class MarkOnboardedOnSite(IntegrationTestCase):
+    def test_a_suite_admin_without_system_manager_finishes_open_site_setup(self):
+        self.addCleanup(frappe.clear_cache)
+        self.addCleanup(frappe.db.rollback)
+        admin = frappe.new_doc("User")
+        admin.email = f"first-admin-{uuid4().hex[:8]}@example.com"
+        admin.first_name = "First"
+        admin.append_roles("Suite User", "Suite Admin")
+        admin.insert(ignore_permissions=True)
+        self.assertNotIn("System Manager", frappe.get_roles(admin.name))
+        frappe.db.set_value("Installed Application", {"app_name": "frappe"}, "is_setup_complete", 0)
+        frappe.db.set_single_value("Suite Settings", "is_onboarded", 0)
+
+        with mock.patch("suite.mail.is_directory_configured", return_value=False), self.set_user(admin.name):
+            account.mark_onboarded(timezone="Asia/Kolkata")
+            self.assertEqual(frappe.session.user, admin.name)
+
+        self.assertTrue(frappe.is_setup_complete())
+        self.assertTrue(frappe.db.get_single_value("Suite Settings", "is_onboarded"))

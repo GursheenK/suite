@@ -37,7 +37,12 @@ def mark_onboarded(timezone: str | None = None) -> None:
     if not frappe.is_setup_complete() and uses_suite_setup_wizard():
         from frappe.desk.page.setup_wizard.setup_wizard import complete_app_setup
 
-        complete_app_setup(**build_setup_args(timezone))
+        setup_args = build_setup_args(timezone)
+        if "System Manager" in frappe.get_roles():
+            complete_app_setup(**setup_args)
+        else:
+            with user_context("Administrator"):
+                complete_app_setup(**setup_args)
 
     frappe.db.set_single_value("Suite Settings", "is_onboarded", 1)
 
