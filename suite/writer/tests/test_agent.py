@@ -178,7 +178,7 @@ class TestWriterAgent(DriveCallbackCase):
 
     def test_flow_that_cant_run_says_why_once_in_the_thread(self):
         node = self.create("First.")
-        thread = self.comment(node, "@flow sum this up")
+        thread = self.comment(node, "Sum this up")
         self.addCleanup(frappe.cache.delete_value, agent.runs_key(WRITER))
         started: list[str] = []
         flow = SimpleNamespace(
@@ -202,7 +202,7 @@ class TestWriterAgent(DriveCallbackCase):
 
     def test_the_runs_answer_lands_in_its_thread_as_the_agents_and_starts_nothing(self):
         node = self.create("First.")
-        thread = self.comment(node, "@flow sum this up")
+        thread = self.comment(node, "Sum this up")
         run = frappe._dict(
             reference_doctype="Drive Comment Thread",
             reference_name=thread,
