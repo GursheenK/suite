@@ -125,32 +125,26 @@ class TestWriterAgent(DriveCallbackCase):
         frappe.set_user(WRITER)
         self.assertEqual(agent.read(node), "First.")
 
-    def test_find_answers_only_the_documents_its_user_can_read(self):
+    def test_find_answers_only_the_writer_documents_its_user_can_read(self):
         title = f"Findable {uuid.uuid4().hex[:8]}"
-        node = self.create("Here.", title)
-
-        self.assertEqual([row["node"] for row in agent.find(title)], [node])
-        frappe.set_user(OUTSIDER)
-        self.assertEqual(agent.find(title), [])
-
-    def test_find_reaches_a_document_behind_newer_files_that_match(self):
-        title = f"Crowded {uuid.uuid4().hex[:8]}"
         node = self.create("Here.", title)
         for number in range(20):
             uploaded = drive.store_file(self.folder, f"{title} {number}.docx", word_file())
             self.addCleanup(self.delete_document, uploaded)
 
         self.assertEqual([row["node"] for row in agent.find(title)], [node])
+        frappe.set_user(OUTSIDER)
+        self.assertEqual(agent.find(title), [])
 
-    def test_a_comment_starts_a_run_only_when_it_asks_flow(self):
+    def test_a_comment_starts_a_run_only_when_it_asks_flow_on_a_site_with_flow(self):
         node = self.create("First.")
         with (
-            patch.object(agent, "flow_installed", return_value=True),
+            patch.object(agent, "flow_installed", return_value=False) as installed,
             patch.object(frappe, "enqueue") as enqueue,
         ):
+            self.comment(node, "@flow sum this up")
+            installed.return_value = True
             self.comment(node, "Looks good. Mail ops@flow.example about it")
-            self.assertEqual(enqueue.call_count, 0)
-
             thread = self.comment(node, "@flow sum this up")
 
         enqueue.assert_called_once()
@@ -159,6 +153,7 @@ class TestWriterAgent(DriveCallbackCase):
             {key: enqueue.call_args.kwargs[key] for key in ("thread", "node", "ask")},
             {"thread": thread, "node": node, "ask": "@flow sum this up"},
         )
+        self.assertEqual([len(opened["comments"]) for opened in drive.comment_threads(node)], [1, 1, 1])
 
     def test_a_run_starts_as_the_one_who_commented(self):
         node = self.create("First.")
@@ -181,40 +176,29 @@ class TestWriterAgent(DriveCallbackCase):
 
         self.assertEqual(started, [(READER, (thread, node, "@Flow what is this about?"))])
 
-    def test_a_user_starts_at_most_twenty_comment_runs_an_hour(self):
+    def test_flow_that_cant_run_says_why_once_in_the_thread(self):
         node = self.create("First.")
         thread = self.comment(node, "@flow sum this up")
         self.addCleanup(frappe.cache.delete_value, agent.runs_key(WRITER))
         started: list[str] = []
-        flow = SimpleNamespace(refusal=lambda: None, run=lambda *args: started.append(args[0]))
+        flow = SimpleNamespace(
+            refusal=lambda: "Flow is not set up on this site.", run=lambda *args: started.append(args[0])
+        )
 
         with patch.dict(sys.modules, {"suite.writer.flow": flow}):
+            agent.start(thread, node, "@flow sum this up")
+            flow.refusal = lambda: None
             for _ask in range(21):
                 agent.start(thread, node, "@flow sum this up")
 
         self.assertEqual(len(started), 20)
         self.assertEqual(
-            self.replies(thread), [(WRITER, "Flow", "You asked Flow 20 times this hour. Ask again later.")]
+            self.replies(thread),
+            [
+                (WRITER, "Flow", "Flow is not set up on this site."),
+                (WRITER, "Flow", "You asked Flow 20 times this hour. Ask again later."),
+            ],
         )
-
-    def test_with_no_flow_a_flow_comment_is_only_a_comment(self):
-        node = self.create("First.")
-        with patch.object(frappe, "enqueue") as enqueue:
-            self.comment(node, "@flow sum this up")
-
-        self.assertEqual(enqueue.call_count, 0)
-        [opened] = drive.comment_threads(node)
-        self.assertEqual(len(opened["comments"]), 1)
-
-    def test_flow_that_cant_run_says_so_once_in_the_thread(self):
-        node = self.create("First.")
-        thread = self.comment(node, "@flow sum this up")
-        flow = SimpleNamespace(refusal=lambda: "Flow is not set up on this site.", run=None)
-
-        with patch.dict(sys.modules, {"suite.writer.flow": flow}):
-            agent.start(thread, node, "@flow sum this up")
-
-        self.assertEqual(self.replies(thread), [(WRITER, "Flow", "Flow is not set up on this site.")])
 
     def test_the_runs_answer_lands_in_its_thread_as_the_agents_and_starts_nothing(self):
         node = self.create("First.")

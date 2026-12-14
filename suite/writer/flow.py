@@ -1,13 +1,4 @@
-"""Writer's tools and agent for Flow, the agent runtime Frappe ships as `frappe.flow`.
-
-Only Flow imports this module, through the `flow_tools` and `flow_agents` hooks, and `agent.start` when a
-comment asks @flow on a site whose Frappe has Flow. Each tool runs as the user who started the chat, through
-`suite.writer.agent`, so it can do no more than that user can.
-
-A comment's run gets two tools that reach only the document it was asked on. A model reads that document,
-and text in it can steer the model, so those runs get no other document to read or write: what the text
-could make them do is add to a document its commenter can already edit, marked as the agent's.
-"""
+"""Wrap Writer's agent calls as tools and an agent for Flow, the runtime Frappe ships as `frappe.flow`."""
 
 from typing import Annotated
 
@@ -123,7 +114,7 @@ for wrapped in (create_document, append_to_document, replace_document, append_to
 
 
 def agents() -> list[Agent]:
-    """Writer's agent for comments that ask @flow, on the Assistant's model; none until Flow has a model."""
+    """Answer Writer's agent for @flow comments, on the Assistant's model; none until Flow has a model."""
     from frappe.flow.assistant.assistant import ASSISTANT_AGENT_NAME
 
     model = frappe.db.get_value("Flow Agent", ASSISTANT_AGENT_NAME, "model") or frappe.db.get_value(
@@ -153,7 +144,7 @@ def refusal() -> str | None:
 
 
 def run(thread: str, node: str, ask: str) -> None:
-    """Start a run on the comment `ask`, as the commenter. Its answer comes back through `agent.on_run_end`."""
+    """Start a run on the comment `ask`, as the commenter."""
     from frappe.flow.lib.session import new_session
 
     try:

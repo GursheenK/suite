@@ -189,10 +189,7 @@ def reply(
     client_id: str | None = None,
     names_no_one: bool = False,
 ) -> frappe._dict:
-    """Append a server-authored reply to an existing thread; answer the comment row, the first one on a resend.
-
-    `names_no_one` keeps every `@` in the text as words: the reply notifies and shares with nobody.
-    """
+    """Append a server-authored reply to an existing thread; answer the comment row, the first one on a resend."""
     _validate_text(text, names_anyone=not names_no_one)
     validate_client_id(client_id)
     savepoint = f"drive_comment_reply_{uuid4().hex[:12]}"

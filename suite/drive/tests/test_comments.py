@@ -808,35 +808,25 @@ class TestCommentWorkflows(IntegrationTestCase):
         self.assertEqual((first, self.role_of(OUTSIDER)), (COMMENT, COMMENT))
         self.assertEqual(len(self.bell(OUTSIDER)), 1)
 
-    def test_an_agents_reply_shares_with_and_tells_no_one_it_names(self):
+    def test_an_agents_reply_names_no_one_and_is_cut_to_a_comment(self):
         thread = create_thread(self.owner, self.document.name, "anchor", "First words").name
-        frappe.set_user(OWNER)
-
-        drive.agent_reply(thread, f"Look @[{MENTIONED}] and @{OUTSIDER}", Agent("Flow", "suite/Writer"))
-
-        frappe.set_user("Administrator")
-        self.assertEqual((self.role_of(), self.role_of(OUTSIDER)), (None, None))
-        self.assertEqual((self.bell(), self.bell(OUTSIDER)), ([], []))
-        replied = frappe.get_all(
-            "Drive Comment", filters={"thread": thread}, fields=["author", "agent_via"], order_by="creation"
-        )
-        self.assertEqual(replied[-1], {"author": OWNER, "agent_via": "Flow"})
-
-    def test_an_agents_reply_of_any_length_or_names_is_kept_cut_to_a_comment(self):
-        thread = create_thread(self.owner, self.document.name, "anchor", "First words").name
-        names = " ".join(f"@[person{number}@example.com]" for number in range(comments.MAX_MENTIONS + 1))
+        others = " ".join(f"@[person{number}@example.com]" for number in range(comments.MAX_MENTIONS + 1))
+        names = f"Look @[{MENTIONED}] and @{OUTSIDER} {others}"
         frappe.set_user(OWNER)
 
         drive.agent_reply(thread, names + " é" * 40_000, Agent("Flow", "suite/Writer"))
 
         frappe.set_user("Administrator")
-        [text] = frappe.get_all(
-            "Drive Comment", filters={"thread": thread, "agent_via": "Flow"}, pluck="content"
+        self.assertEqual((self.role_of(), self.role_of(OUTSIDER)), (None, None))
+        self.assertEqual((self.bell(), self.bell(OUTSIDER)), ([], []))
+        [replied] = frappe.get_all(
+            "Drive Comment", filters={"thread": thread, "agent_via": "Flow"}, fields=["author", "content"]
         )
-        kept_bytes = len(text.encode())
+        kept_bytes = len(replied.content.encode())
+        self.assertEqual(replied.author, OWNER)
         self.assertLessEqual(kept_bytes, comments.MAX_COMMENT_BYTES)
         self.assertGreaterEqual(kept_bytes, comments.MAX_COMMENT_BYTES - 1)
-        self.assertTrue(text.startswith(names) and text.endswith("..."))
+        self.assertTrue(replied.content.startswith(names) and replied.content.endswith("..."))
 
     def test_a_managers_mention_never_lowers_a_higher_role(self):
         grant(self.document.name, MENTIONED, EDIT, self.admin)

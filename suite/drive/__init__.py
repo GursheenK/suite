@@ -571,11 +571,7 @@ def comment_threads(node: str) -> list[dict]:
 
 
 def agent_reply(thread: str, text: str, agent: Agent) -> str:
-    """Reply in a thread as the caller working through `agent`, naming no one, cut to fit; needs COMMENT.
-
-    A model wrote the words from text anyone who comments can write, so an `@` in them neither notifies
-    nor shares the document.
-    """
+    """Reply in a thread as the caller working through `agent`, naming no one, cut to fit; needs COMMENT."""
     import dataclasses
 
     from suite.drive._core.comments import MAX_COMMENT_BYTES, reply

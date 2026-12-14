@@ -1,8 +1,4 @@
-"""Writer for an agent: find, read and write documents as Markdown, and answer a comment that asks @flow.
-
-Nothing here imports Flow. Each call acts as the signed-in user, with that user's Drive roles, so an agent
-can do no more than its user can. `suite.writer.flow` wraps these calls as Flow tools.
-"""
+"""Find, read and write Writer documents as Markdown for an agent, and answer a comment that asks @flow."""
 
 import importlib
 import importlib.util
