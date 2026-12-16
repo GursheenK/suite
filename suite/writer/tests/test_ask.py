@@ -28,6 +28,7 @@ class TestAsk(CheckpointCase):
         flow = SimpleNamespace(start=self.start, follow=self.follow, stop=self.stopped.append)
         for patched in (
             patch.object(ask, "runtime", return_value=flow),
+            patch.object(ask, "flow_side", return_value=flow),
             patch.object(ask, "markdown", return_value=DOC),
         ):
             patched.start()
@@ -239,13 +240,17 @@ class TestAskAsThePerson(CheckpointCase):
 
         self.assertEqual(frappe.db.count("Flow Session"), sessions)
 
-    def test_a_switched_off_model_hides_asks_and_refuses_them_as_not_ready(self):
+    def test_a_switched_off_model_refuses_new_asks_as_not_ready_yet_a_running_one_stops(self):
+        session = ask.ask(self.node, "What does it cost?")["session"]
         frappe.set_user("Administrator")
         frappe.db.set_value("Flow Model", frappe.db.get_value("Flow Agent", ask.AGENT, "model"), "enabled", 0)
         frappe.set_user(WRITER)
         self.assertFalse(ask.ready())
         with self.assertRaises(ask.FlowNotReady):
             ask.ask(self.node, "Who pays?")
+
+        ask.stop(session)
+        self.assertIn(("abort", session), self.daemon.calls)
 
     def test_a_failing_flow_server_fails_the_ask_with_no_words_from_flow_in_the_answer(self):
         from frappe.flow.daemon.client import DaemonError

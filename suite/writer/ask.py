@@ -92,7 +92,7 @@ def follow_up(session: str, question: str) -> AskState:
 def stop(session: str) -> AskState:
     """Stop Flow answering in the person's own session, and answer where it stands."""
     owned(session)
-    runtime().stop(session)
+    flow_side().stop(session)
     return state(session)
 
 
@@ -192,6 +192,11 @@ def runtime() -> ModuleType:
     if not ready():
         raise FlowNotReady(_("Flow is not set up on this site"))
 
+    return flow_side()
+
+
+def flow_side() -> ModuleType:
+    """Answer the Flow side of Suite's asks, for a call that needs only Flow installed."""
     return importlib.import_module("suite.writer.flow")
 
 
