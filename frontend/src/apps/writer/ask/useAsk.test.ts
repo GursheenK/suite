@@ -7,16 +7,17 @@ import { TransportError } from '@/platform/transport'
 
 import { useAsk } from './useAsk'
 
-const { query, mutation, ask, stop, get } = vi.hoisted(() => ({
+const { query, mutation, ask, followUp, stop, get } = vi.hoisted(() => ({
   query: vi.fn(),
   mutation: vi.fn(async () => null),
   ask: { id: 'ask', errors: ['DriveError', 'FlowNotReady'] },
+  followUp: { id: 'followUp', errors: ['DriveError', 'FlowNotReady'] },
   stop: { id: 'stop', errors: ['DriveError'] },
   get: { id: 'get', errors: ['DriveNotFound'] },
 }))
 vi.mock('@/platform/translation', () => ({ translate: (text: string) => text }))
 vi.mock('@/api', () => ({
-  api: { writer: { asks: { create: ask, stop, get } } },
+  api: { writer: { asks: { create: ask, followUp, stop, get } } },
   client: { query, mutation },
 }))
 
@@ -82,7 +83,7 @@ it('shows only the latest ask, and stops an ask it replaced, closed, left or was
   )
 })
 
-it("says why a run ended: its loop cap, a stop, the server's refusal, or one plain sentence it can try again", async () => {
+it("says why a run ended: its loop cap, a stop, the server's refusal, or one plain sentence it can try again unless it followed up", async () => {
   const thread = effectScope().run(() => useAsk(session))!
   mutation.mockResolvedValueOnce({ session: 's5', status: 'capped' })
   thread.ask('What does it cost?')
@@ -114,6 +115,17 @@ it("says why a run ended: its loop cap, a stop, the server's refusal, or one pla
     expect.anything(),
   )
   await vi.waitFor(() => expect(thread.latest.value?.answer).toBe('Ten'))
+
+  mutation.mockRejectedValueOnce(new Error('Failed to fetch'))
+  thread.followUp('And who pays it?')
+  await vi.waitFor(() => expect(thread.refused.value).toBe(true))
+  expect(mutation).toHaveBeenLastCalledWith(
+    followUp,
+    { session: 's10', question: 'And who pays it?' },
+    expect.anything(),
+  )
+  expect(thread.ending.value).toBe("Flow couldn't finish this.")
+  expect(thread.canRetry.value).toBe(false)
 
   const words = 'Ask a question of up to 2000 characters'
   const refusal = { type: 'DriveError', status: 400, message: words, fromServer: true }
