@@ -560,6 +560,13 @@ def comment_threads(node: str) -> list[dict]:
     return _comment_threads(_principals(), node)
 
 
+def open_threads(node: str) -> list[dict]:
+    """Answer one document's open threads in order as `{name, comments}`, each comment `{author, text, mentions}`; needs READ."""
+    from suite.drive._core.comments import open_threads as _open_threads
+
+    return _open_threads(_principals(), node)
+
+
 def has_blank_old_comment(new_threads: list[dict]) -> bool:
     """Answer whether any old comment in `new_threads` stores as blank text."""
     from suite.drive._core.comments import has_blank_old_comment as _has_blank_old_comment
@@ -778,6 +785,7 @@ __all__ = (
     "node_title",
     "node_url",
     "notify_user",
+    "open_threads",
     "people_on",
     "personal_root_for",
     "preview_user_transfer",

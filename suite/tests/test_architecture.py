@@ -727,6 +727,7 @@ class TestArchitecture(unittest.TestCase):
                 "node_title",
                 "node_url",
                 "notify_user",
+                "open_threads",
                 "people_on",
                 "personal_root_for",
                 "preview_user_transfer",

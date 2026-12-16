@@ -299,6 +299,26 @@ def comment_threads(principals: Principals, node: str) -> list[dict]:
     return listed
 
 
+def open_threads(principals: Principals, node: str) -> list[dict]:
+    """Answer each open thread of one document in order, its comments as plain text with the people it names."""
+    rows = threads(principals, node, resolved=False)
+    known = people(comment.author for row in rows for comment in row.comments)
+    return [
+        {
+            "name": row.name,
+            "comments": [
+                {
+                    "author": comment.author_name or known[comment.author]["full_name"],
+                    "text": named_text(comment.content, comment.mentions),
+                    "mentions": comment.mentions,
+                }
+                for comment in row.comments
+            ],
+        }
+        for row in rows
+    ]
+
+
 def has_blank_old_comment(new_threads: list[dict]) -> bool:
     """Answer whether any old comment in `new_threads` stores as blank text."""
     for thread in new_threads:
@@ -939,7 +959,15 @@ def mentioned_users(ids: list[str], user_name: Callable[[str], str | None]) -> l
 
 
 def excerpt(text: str, mentions: list[str]) -> str:
-    """Answer a comment as one short line of plain text, naming only the people it `mentions`.
+    """Answer a comment as one short line of plain text, naming only the people it `mentions`."""
+    words = named_text(text, mentions)
+    if len(words) <= EXCERPT_LENGTH:
+        return words
+    return words[: EXCERPT_LENGTH - 1].rstrip() + "…"
+
+
+def named_text(text: str, mentions: list[str]) -> str:
+    """Answer a comment as plain text on one line, naming only the people it `mentions`.
 
     Any other id stays as it was typed, so typing one can't reveal whose it is.
     """
@@ -957,10 +985,7 @@ def excerpt(text: str, mentions: list[str]) -> str:
 
     for pattern in (_BRACKET_MENTION, _EMAIL_MENTION):
         plain = pattern.sub(name_of, plain)
-    words = " ".join(plain.split())
-    if len(words) <= EXCERPT_LENGTH:
-        return words
-    return words[: EXCERPT_LENGTH - 1].rstrip() + "…"
+    return " ".join(plain.split())
 
 
 def _written_mentions(text: str) -> list[str]:
