@@ -51,15 +51,16 @@ def allow_asks() -> None:
 
 
 def ready() -> bool:
-    """Answer whether the person can ask here: Frappe ships Flow, Flow has a model, and the agent is on for them."""
+    """Answer whether the person can ask here: Frappe ships Flow, Flow has a model, and the agent and its model are on for them."""
     if importlib.util.find_spec("frappe.flow") is None:
         return False
 
     from frappe.flow import is_enabled
 
+    agent = frappe.db.get_value("Flow Agent", AGENT, ["enabled", "model"], as_dict=True)
     return (
         is_enabled()
-        and bool(frappe.db.get_value("Flow Agent", AGENT, "enabled"))
+        and bool(agent and agent.enabled and frappe.db.get_value("Flow Model", agent.model, "enabled"))
         and frappe.has_permission("Flow Agent", "read", AGENT)
     )
 

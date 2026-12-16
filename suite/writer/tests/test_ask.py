@@ -239,6 +239,14 @@ class TestAskAsThePerson(CheckpointCase):
 
         self.assertEqual(frappe.db.count("Flow Session"), sessions)
 
+    def test_a_switched_off_model_hides_asks_and_refuses_them_as_not_ready(self):
+        frappe.set_user("Administrator")
+        frappe.db.set_value("Flow Model", self.model, "enabled", 0)
+        frappe.set_user(WRITER)
+        self.assertFalse(ask.ready())
+        with self.assertRaises(ask.FlowNotReady):
+            ask.ask(self.node, "Who pays?")
+
     def test_an_agent_given_a_role_the_person_lacks_is_hidden_from_them(self):
         from frappe.api import v1
 
