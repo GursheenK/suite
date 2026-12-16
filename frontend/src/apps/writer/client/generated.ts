@@ -330,8 +330,7 @@ export type AskStateOutput = {
   places: Array<string>
 }
 
-export type AskStateError =
-  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
+export type AskStateError = 'DriveError' | 'DriveNotFound' | 'RateLimitExceededError'
 
 const operationAskState: QueryRef<AskStateInput, AskStateOutput, AskStateError> = {
   id: 'ask_state',
@@ -344,7 +343,7 @@ const operationAskState: QueryRef<AskStateInput, AskStateOutput, AskStateError> 
   pathParams: ['session'],
   nodeParams: [],
   entity: null,
-  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError'],
   loadValidators: async () => (await import('./validators')).operationAskState,
 }
 

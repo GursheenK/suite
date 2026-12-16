@@ -228,7 +228,8 @@ MARKDOWN_ERRORS = (
     *WRITE_REFUSALS,
 )
 
-ASK_ERRORS = (drive.DriveError, drive.DriveNotFound, frappe.RateLimitExceededError, *ASK_REFUSALS)
+ASK_STATE_ERRORS = (drive.DriveError, drive.DriveNotFound, frappe.RateLimitExceededError)
+ASK_ERRORS = (*ASK_STATE_ERRORS, *ASK_REFUSALS)
 
 ROUTES = (
     Route(
@@ -295,7 +296,7 @@ ROUTES = (
         "asks/{session}",
         "ask_state",
         output=ask.AskState,
-        errors=ASK_ERRORS,
+        errors=ASK_STATE_ERRORS,
         kind="query",
         public_name="asks.get",
     ),
