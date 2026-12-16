@@ -1,5 +1,7 @@
 """Ask Flow about the open Writer document, as the person asking, and answer the state the page polls.
 
+Each Suite agent on Flow, Ask and Sum up the comments, starts, stops and answers its state here.
+
 People stay Website Users with no Flow permissions. Suite checks the document, and Flow runs the tools
 as the session's owner. They can't read the session themselves, so its state is answered here, to its
 owner only. Someone else's session, or one on a document the person can no longer read, is not found.
@@ -20,6 +22,8 @@ from suite.writer.content import EDITOR
 from suite.writer.drive import markdown_export
 
 AGENT = "suite/Ask this doc"
+SUM_UP = "suite/Sum up the comments"
+AGENTS = (AGENT, SUM_UP)
 NODE = "Drive Node"
 ASKS_AN_HOUR = 20
 HOUR = 60 * 60
@@ -51,22 +55,30 @@ class AsksUsedUp(frappe.ValidationError):
         self.retry_ms = retry_ms
 
 
+class SummedThread(TypedDict):
+    thread: str
+    line: str
+    waiting: bool
+
+
 class AskState(TypedDict):
     session: str
     status: Literal["working", "answered", "failed"]
     question: str
     answer: str | None
     places: list[str]
+    threads: list[SummedThread]
+    more: int
 
 
-def ready() -> bool:
-    """Answer whether Ask can run here: Frappe ships Flow, Flow has a model, and the Ask agent is on."""
+def ready(agent: str = AGENT) -> bool:
+    """Answer whether `agent` can run here: Frappe ships Flow, Flow has a model, and the agent is on."""
     if importlib.util.find_spec("frappe.flow") is None:
         return False
 
     from frappe.flow import is_enabled
 
-    return is_enabled() and bool(frappe.db.get_value("Flow Agent", AGENT, "enabled"))
+    return is_enabled() and bool(frappe.db.get_value("Flow Agent", agent, "enabled"))
 
 
 def ask(node: str, question: str) -> AskState:
@@ -75,17 +87,17 @@ def ask(node: str, question: str) -> AskState:
     readable(node)
     flow = runtime()
     take_one()
-    return state(flow.start(node, question))
+    return state(flow.start(AGENT, node, question))
 
 
 def follow_up(session: str, question: str) -> AskState:
     """Ask `question` in the person's own session, about the same document."""
     question = asked(question)
-    node = owned(session)
+    node = owned(session, (AGENT,))
     flow = runtime()
     take_one()
     frappe.cache.delete_value(answer_key(session))
-    flow.start(node, question, session)
+    flow.start(AGENT, node, question, session)
     return state(session)
 
 
@@ -109,7 +121,7 @@ def state(session: str) -> AskState:
     status = STATUS.get(run.status, "failed")
     shown = frappe.cache.get_value(answer_key(session)) or {}
     answer = shown.get("answer")
-    if not answer and status == "answered":
+    if "answer" not in shown and status == "answered":
         answer = run.output
 
     return {
@@ -118,21 +130,28 @@ def state(session: str) -> AskState:
         "question": run.input,
         "answer": answer,
         "places": shown.get("places", []),
+        "threads": shown.get("threads", []),
+        "more": shown.get("more", 0),
     }
 
 
 def read(session: str) -> str:
     """Answer the document a session asks about, as Markdown, as its owner reads it."""
-    return markdown(owned(session))
+    return markdown(owned(session, (AGENT,)))
 
 
 def show(session: str, answer: str, places: list[str]) -> dict:
     """Keep a session's answer for its page, with only the places that are headings of its document."""
-    headings = {found.casefold(): found for found in HEADING.findall(markdown(owned(session)))}
+    headings = {found.casefold(): found for found in HEADING.findall(read(session))}
     wanted = (place.strip().casefold() for place in places)
     kept = list(dict.fromkeys(headings[key] for key in wanted if key in headings))
-    frappe.cache.set_value(answer_key(session), {"answer": answer, "places": kept}, expires_in_sec=DAY)
+    keep(session, {"answer": answer, "places": kept})
     return {"shown": True, "places": kept}
+
+
+def keep(session: str, shown: dict) -> None:
+    """Keep what a session shows its page for a day, in place of what it showed before."""
+    frappe.cache.set_value(answer_key(session), shown, expires_in_sec=DAY)
 
 
 def asked(question: str) -> str:
@@ -150,15 +169,15 @@ def readable(node: str) -> None:
         raise drive.DriveNotFound(_("That document was not found"))
 
 
-def owned(session: str) -> str:
-    """Answer the document the person's own Ask session is about; anyone else's is not found."""
+def owned(session: str, agents: tuple[str, ...] = AGENTS) -> str:
+    """Answer the document the person's own session with one of `agents` is about; anyone else's is not found."""
     found = importlib.util.find_spec("frappe.flow") and frappe.db.get_value(
         "Flow Session", session, ["owner", "agent"], as_dict=True
     )
     node = found and frappe.db.get_value(
         "Flow Run", {"session": session, "reference_doctype": NODE}, "reference_name"
     )
-    if not node or found.owner != frappe.session.user or found.agent != AGENT:
+    if not node or found.owner != frappe.session.user or found.agent not in agents:
         raise drive.DriveNotFound(_("That question was not found"))
 
     readable(node)
@@ -171,9 +190,9 @@ def markdown(node: str) -> str:
     return stream.getvalue().decode("utf-8")
 
 
-def runtime() -> ModuleType:
-    """Answer the Flow side of Ask, refusing when Flow isn't ready."""
-    if not ready():
+def runtime(agent: str = AGENT) -> ModuleType:
+    """Answer the Flow side of Suite's agents, refusing when `agent` isn't ready."""
+    if not ready(agent):
         raise FlowNotReady(_("Flow is not set up on this site"))
 
     return importlib.import_module("suite.writer.flow")

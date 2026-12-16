@@ -12,6 +12,7 @@ interface Thread {
   earlier: ShallowRef<Asked[]>
   refusal: Ref<string | null>
   stopped: Ref<boolean>
+  isSummary: Ref<boolean>
   timer?: ReturnType<typeof setTimeout>
 }
 
@@ -24,6 +25,7 @@ export function useAsk(session: DocumentSession) {
     earlier: shallowRef([]),
     refusal: ref(null),
     stopped: ref(false),
+    isSummary: ref(false),
   }
   onScopeDispose(() => clearTimeout(thread.timer))
 
@@ -32,7 +34,9 @@ export function useAsk(session: DocumentSession) {
     earlier: thread.earlier,
     refusal: thread.refusal,
     stopped: thread.stopped,
+    isSummary: thread.isSummary,
     ask: (question: string) => void ask(thread, question),
+    sumUp: () => void sumUp(thread),
     followUp: (question: string) => void followUp(thread, question),
     stop: () => void stop(thread),
     close: () => close(thread),
@@ -47,9 +51,19 @@ function options(thread: Thread) {
 
 function ask(thread: Thread, question: string) {
   thread.earlier.value = []
+  thread.isSummary.value = false
   const node = thread.session.nodeId
   return send(thread, '', question, () =>
     client.mutation(api.writer.asks.create, { node, question }, options(thread)),
+  )
+}
+
+function sumUp(thread: Thread) {
+  thread.earlier.value = []
+  thread.isSummary.value = true
+  const node = thread.session.nodeId
+  return send(thread, '', __('Sum up the comments'), () =>
+    client.mutation(api.writer.asks.sumUp, { node }, options(thread)),
   )
 }
 
@@ -86,6 +100,7 @@ function close(thread: Thread) {
   thread.earlier.value = []
   thread.refusal.value = null
   thread.stopped.value = false
+  thread.isSummary.value = false
 }
 
 async function send(
@@ -97,7 +112,15 @@ async function send(
   clearTimeout(thread.timer)
   thread.refusal.value = null
   thread.stopped.value = false
-  thread.latest.value = { session, status: 'working', question, answer: null, places: [] }
+  thread.latest.value = {
+    session,
+    status: 'working',
+    question,
+    answer: null,
+    places: [],
+    threads: [],
+    more: 0,
+  }
   try {
     show(thread, await start())
   } catch (error) {

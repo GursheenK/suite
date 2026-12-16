@@ -32,7 +32,28 @@
     </p>
     <p v-else-if="thread.stopped.value" class="text-p-sm text-ink-gray-5">{{ __('Stopped.') }}</p>
     <template v-else>
-      <p class="whitespace-pre-line text-p-sm text-ink-gray-8">
+      <div v-if="hasSummary" class="flex flex-col gap-2">
+        <section v-for="group in summaryGroups" :key="group.label" class="flex flex-col gap-0.5">
+          <h3 v-if="group.label" class="px-1.5 text-xs-medium text-ink-gray-5">
+            {{ group.label }}
+          </h3>
+          <ul class="flex flex-col gap-0.5">
+            <li v-for="summed in group.threads" :key="summed.thread">
+              <button
+                type="button"
+                class="w-full rounded-2 px-1.5 py-1 text-left text-p-sm text-ink-gray-8 hover:bg-surface-gray-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+                @click="emit('openThread', summed.thread)"
+              >
+                {{ summed.line }}
+              </button>
+            </li>
+          </ul>
+        </section>
+        <p v-if="latest.more" class="px-1.5 text-p-sm text-ink-gray-5">
+          {{ __('and {0} more', [latest.more]) }}
+        </p>
+      </div>
+      <p v-else class="whitespace-pre-line text-p-sm text-ink-gray-8">
         {{ answer }}
       </p>
       <div class="flex flex-wrap items-center gap-1">
@@ -46,7 +67,7 @@
           @click="goToHeading(place)"
         />
         <Button
-          v-if="latest.answer"
+          v-if="canCopy"
           size="sm"
           variant="ghost"
           icon-left="lucide-copy"
@@ -79,12 +100,32 @@ import { translate as __ } from '@/platform/translation'
 import type { AskThread } from './useAsk'
 
 const props = defineProps<{ thread: AskThread; about: string; editor: Editor | null }>()
+const emit = defineEmits<{ openThread: [thread: string] }>()
 
 const draft = ref('')
 const latest = computed(() => props.thread.latest.value)
 const working = computed(() => latest.value?.status === 'working' && !props.thread.stopped.value)
 const answer = computed(() => latest.value?.answer || __('Flow could not answer. Try again.'))
-const canFollowUp = computed(() => !!latest.value?.session && !working.value)
+const canFollowUp = computed(
+  () => !!latest.value?.session && !working.value && !props.thread.isSummary.value,
+)
+const hasSummary = computed(() => !!latest.value?.threads.length)
+const canCopy = computed(() => hasSummary.value || !!latest.value?.answer)
+const summaryGroups = computed(() => {
+  const threads = latest.value?.threads ?? []
+  return [
+    { label: __('Waiting on you'), threads: threads.filter((summed) => summed.waiting) },
+    { label: '', threads: threads.filter((summed) => !summed.waiting) },
+  ].filter((group) => group.threads.length)
+})
+const copied = computed(() => {
+  const lines = latest.value?.threads.map((summed) => `- ${summed.line}`) ?? []
+  if (lines.length) {
+    return lines.join('\n')
+  }
+
+  return answer.value
+})
 
 function followUp() {
   const question = draft.value.trim()
@@ -111,7 +152,7 @@ function goToHeading(place: string) {
 
 async function copy() {
   try {
-    await navigator.clipboard.writeText(answer.value)
+    await navigator.clipboard.writeText(copied.value)
   } catch {
     toast.error(__('Could not copy the answer'))
     return

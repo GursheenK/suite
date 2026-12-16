@@ -6,6 +6,7 @@ const effects = {
   document_write: { invalidates: ['document', 'drive.node_versions', 'drive.view_list'] },
   convert_version: 'none',
   ask_start: 'none',
+  ask_sum_up: 'none',
   ask_follow_up: { invalidates: ['ask_state'] },
   ask_stop: { invalidates: ['ask_state'] },
 } as const

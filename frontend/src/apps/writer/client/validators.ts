@@ -13,6 +13,8 @@ import type {
   AskStateOutput,
   AskStopInput,
   AskStopOutput,
+  AskSumUpInput,
+  AskSumUpOutput,
   ConvertVersionInput,
   ConvertVersionOutput,
   DocumentCreateInput,
@@ -460,18 +462,80 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
     assertSchema(
       value,
       {
+        $defs: {
+          SummedThread: {
+            properties: {
+              thread: { title: 'Thread', type: 'string' },
+              line: { title: 'Line', type: 'string' },
+              waiting: { title: 'Waiting', type: 'boolean' },
+            },
+            required: ['thread', 'line', 'waiting'],
+            title: 'SummedThread',
+            type: 'object',
+          },
+        },
         properties: {
           session: { title: 'Session', type: 'string' },
           status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+          threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
+          more: { title: 'More', type: 'integer' },
         },
-        required: ['session', 'status', 'question', 'answer', 'places'],
+        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
         title: 'AskState',
         type: 'object',
       },
       'ask_start output',
+    )
+  },
+}
+
+export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
+  validateInput(value: unknown): asserts value is AskSumUpInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: { node: { type: 'string' } },
+        required: ['node'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'ask_sum_up input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is AskSumUpOutput {
+    assertSchema(
+      value,
+      {
+        $defs: {
+          SummedThread: {
+            properties: {
+              thread: { title: 'Thread', type: 'string' },
+              line: { title: 'Line', type: 'string' },
+              waiting: { title: 'Waiting', type: 'boolean' },
+            },
+            required: ['thread', 'line', 'waiting'],
+            title: 'SummedThread',
+            type: 'object',
+          },
+        },
+        properties: {
+          session: { title: 'Session', type: 'string' },
+          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          question: { title: 'Question', type: 'string' },
+          answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
+          places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+          threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
+          more: { title: 'More', type: 'integer' },
+        },
+        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
+        title: 'AskState',
+        type: 'object',
+      },
+      'ask_sum_up output',
     )
   },
 }
@@ -494,14 +558,28 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
     assertSchema(
       value,
       {
+        $defs: {
+          SummedThread: {
+            properties: {
+              thread: { title: 'Thread', type: 'string' },
+              line: { title: 'Line', type: 'string' },
+              waiting: { title: 'Waiting', type: 'boolean' },
+            },
+            required: ['thread', 'line', 'waiting'],
+            title: 'SummedThread',
+            type: 'object',
+          },
+        },
         properties: {
           session: { title: 'Session', type: 'string' },
           status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+          threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
+          more: { title: 'More', type: 'integer' },
         },
-        required: ['session', 'status', 'question', 'answer', 'places'],
+        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
         title: 'AskState',
         type: 'object',
       },
@@ -531,14 +609,28 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
     assertSchema(
       value,
       {
+        $defs: {
+          SummedThread: {
+            properties: {
+              thread: { title: 'Thread', type: 'string' },
+              line: { title: 'Line', type: 'string' },
+              waiting: { title: 'Waiting', type: 'boolean' },
+            },
+            required: ['thread', 'line', 'waiting'],
+            title: 'SummedThread',
+            type: 'object',
+          },
+        },
         properties: {
           session: { title: 'Session', type: 'string' },
           status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+          threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
+          more: { title: 'More', type: 'integer' },
         },
-        required: ['session', 'status', 'question', 'answer', 'places'],
+        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
         title: 'AskState',
         type: 'object',
       },
@@ -565,14 +657,28 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
     assertSchema(
       value,
       {
+        $defs: {
+          SummedThread: {
+            properties: {
+              thread: { title: 'Thread', type: 'string' },
+              line: { title: 'Line', type: 'string' },
+              waiting: { title: 'Waiting', type: 'boolean' },
+            },
+            required: ['thread', 'line', 'waiting'],
+            title: 'SummedThread',
+            type: 'object',
+          },
+        },
         properties: {
           session: { title: 'Session', type: 'string' },
           status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+          threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
+          more: { title: 'More', type: 'integer' },
         },
-        required: ['session', 'status', 'question', 'answer', 'places'],
+        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
         title: 'AskState',
         type: 'object',
       },

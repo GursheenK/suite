@@ -65,7 +65,7 @@ import UsersBar from '@/platform/collab/UsersBar.vue'
 import { useHideRail } from '@/platform/rail'
 import { useSession } from '@/platform/session'
 import { translate as __ } from '@/platform/translation'
-import { useRootStore } from '@/stores/root'
+import { useRootStore, type PaletteCommandGroup } from '@/stores/root'
 
 import { frozenBanner, isSafeOnDevice, notUpgradedBanner, upgradingBanner } from './collabMessages'
 import { downloadHTML } from './exports'
@@ -355,6 +355,18 @@ watch(
   { immediate: true },
 )
 const askEditor = computed(() => editorSurface.value?.editor ?? null)
+const hasOpenThreads = computed(() => comments.threads.value.some((open) => !open.resolved))
+const sumUpGroups = computed<PaletteCommandGroup[]>(() => {
+  if (!canAsk.value || !hasOpenThreads.value) {
+    return []
+  }
+
+  const label = __('Sum up the comments')
+  return [
+    { commands: [{ id: 'writer-sum-up', label, icon: 'lucide-sparkles', run: thread.sumUp }] },
+  ]
+})
+const withdrawSumUp = root.registerPaletteGroups('writer-sum-up', sumUpGroups)
 
 async function checkFlow() {
   try {
@@ -763,6 +775,7 @@ onBeforeUnmount(() => {
   stopWaiting()
   closeCollab()
   withdrawAsk?.()
+  withdrawSumUp()
 })
 </script>
 
@@ -942,7 +955,13 @@ onBeforeUnmount(() => {
           </component>
         </div>
       </template>
-      <AskCard v-if="canAsk" :thread="thread" :about="session.title.value" :editor="askEditor" />
+      <AskCard
+        v-if="canAsk"
+        :thread="thread"
+        :about="session.title.value"
+        :editor="askEditor"
+        @open-thread="openThreadInPanel"
+      />
     </div>
   </div>
 </template>

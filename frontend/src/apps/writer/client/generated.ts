@@ -292,6 +292,8 @@ const operationFlowStatus: QueryRef<FlowStatusInput, FlowStatusOutput, FlowStatu
   loadValidators: async () => (await import('./validators')).operationFlowStatus,
 }
 
+export type AskStartOutputSummedThread = { thread: string; line: string; waiting: boolean }
+
 export type AskStartInput = { question: string; node: string }
 
 export type AskStartOutput = {
@@ -300,6 +302,8 @@ export type AskStartOutput = {
   question: string
   answer: string | null
   places: Array<string>
+  threads: Array<AskStartOutputSummedThread>
+  more: number
 }
 
 export type AskStartError =
@@ -332,6 +336,52 @@ const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartErro
   loadValidators: async () => (await import('./validators')).operationAskStart,
 }
 
+export type AskSumUpOutputSummedThread = { thread: string; line: string; waiting: boolean }
+
+export type AskSumUpInput = { node: string }
+
+export type AskSumUpOutput = {
+  session: string
+  status: 'working' | 'answered' | 'failed'
+  question: string
+  answer: string | null
+  places: Array<string>
+  threads: Array<AskSumUpOutputSummedThread>
+  more: number
+}
+
+export type AskSumUpError =
+  | 'DriveError'
+  | 'DriveNotFound'
+  | 'RateLimitExceededError'
+  | 'FlowNotReady'
+  | 'NotSupportedYet'
+  | 'AsksUsedUp'
+
+const operationAskSumUp: MutationRef<AskSumUpInput, AskSumUpOutput, AskSumUpError> = {
+  id: 'ask_sum_up',
+  owner: 'writer',
+  kind: 'mutation',
+  publicName: 'asks.sumUp',
+  method: 'POST',
+  path: 'documents/{node}/comment-summaries',
+  prefix: '/api/suite/writer/',
+  pathParams: ['node'],
+  nodeParams: ['node'],
+  entity: null,
+  errors: [
+    'DriveError',
+    'DriveNotFound',
+    'RateLimitExceededError',
+    'FlowNotReady',
+    'NotSupportedYet',
+    'AsksUsedUp',
+  ],
+  loadValidators: async () => (await import('./validators')).operationAskSumUp,
+}
+
+export type AskStateOutputSummedThread = { thread: string; line: string; waiting: boolean }
+
 export type AskStateInput = { session: string }
 
 export type AskStateOutput = {
@@ -340,6 +390,8 @@ export type AskStateOutput = {
   question: string
   answer: string | null
   places: Array<string>
+  threads: Array<AskStateOutputSummedThread>
+  more: number
 }
 
 export type AskStateError = 'DriveNotFound' | 'RateLimitExceededError'
@@ -359,6 +411,8 @@ const operationAskState: QueryRef<AskStateInput, AskStateOutput, AskStateError> 
   loadValidators: async () => (await import('./validators')).operationAskState,
 }
 
+export type AskFollowUpOutputSummedThread = { thread: string; line: string; waiting: boolean }
+
 export type AskFollowUpInput = { question: string; session: string }
 
 export type AskFollowUpOutput = {
@@ -367,6 +421,8 @@ export type AskFollowUpOutput = {
   question: string
   answer: string | null
   places: Array<string>
+  threads: Array<AskFollowUpOutputSummedThread>
+  more: number
 }
 
 export type AskFollowUpError =
@@ -399,6 +455,8 @@ const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, Ask
   loadValidators: async () => (await import('./validators')).operationAskFollowUp,
 }
 
+export type AskStopOutputSummedThread = { thread: string; line: string; waiting: boolean }
+
 export type AskStopInput = { session: string }
 
 export type AskStopOutput = {
@@ -407,6 +465,8 @@ export type AskStopOutput = {
   question: string
   answer: string | null
   places: Array<string>
+  threads: Array<AskStopOutputSummedThread>
+  more: number
 }
 
 export type AskStopError =
@@ -508,6 +568,7 @@ export const api = {
   },
   asks: {
     create: operationAskStart,
+    sumUp: operationAskSumUp,
     get: operationAskState,
     followUp: operationAskFollowUp,
     stop: operationAskStop,

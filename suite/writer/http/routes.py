@@ -16,7 +16,7 @@ from suite import drive
 from suite.composition.http import Route, refuse, skill_guide
 from suite.content import log
 from suite.content.conversions import ConversionStatus, conversion_status
-from suite.writer import ask
+from suite.writer import ask, summary
 from suite.writer import content as writer_content
 from suite.writer.api.docs import OldBody, VersionConversion, convert_version, old_body
 from suite.writer.content import markdown as markdown_body
@@ -180,6 +180,14 @@ def ask_start(node: str, question: Given = None) -> ask.AskState:
     return ask.ask(node, text(question, "question"))
 
 
+@frappe.whitelist(methods=["POST"])
+@write_limit
+@refusing
+def ask_sum_up(node: str) -> ask.AskState:
+    """Ask Flow to sum up the open comments on a document."""
+    return summary.sum_up(node)
+
+
 @frappe.whitelist(methods=["GET"])
 @read_limit
 @refusing
@@ -289,6 +297,15 @@ ROUTES = (
         errors=ASK_ERRORS,
         kind="mutation",
         public_name="asks.create",
+    ),
+    Route(
+        "POST",
+        "documents/{node}/comment-summaries",
+        "ask_sum_up",
+        output=ask.AskState,
+        errors=ASK_ERRORS,
+        kind="mutation",
+        public_name="asks.sumUp",
     ),
     Route(
         "GET",

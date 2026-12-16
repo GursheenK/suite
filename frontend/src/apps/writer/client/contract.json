@@ -1078,6 +1078,31 @@
         "type": "object"
       },
       "output": {
+        "$defs": {
+          "SummedThread": {
+            "properties": {
+              "thread": {
+                "title": "Thread",
+                "type": "string"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              },
+              "waiting": {
+                "title": "Waiting",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "thread",
+              "line",
+              "waiting"
+            ],
+            "title": "SummedThread",
+            "type": "object"
+          }
+        },
         "properties": {
           "session": {
             "title": "Session",
@@ -1113,6 +1138,17 @@
             },
             "title": "Places",
             "type": "array"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/$defs/SummedThread"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
           }
         },
         "required": [
@@ -1120,7 +1156,123 @@
           "status",
           "question",
           "answer",
-          "places"
+          "places",
+          "threads",
+          "more"
+        ],
+        "title": "AskState",
+        "type": "object"
+      },
+      "errors": [
+        "DriveError",
+        "DriveNotFound",
+        "RateLimitExceededError",
+        "FlowNotReady",
+        "NotSupportedYet",
+        "AsksUsedUp"
+      ],
+      "entity": null,
+      "nodeParams": [
+        "node"
+      ],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "ask_sum_up",
+      "kind": "mutation",
+      "publicName": "asks.sumUp",
+      "page": null,
+      "envelope": "data",
+      "method": "POST",
+      "path": "documents/{node}/comment-summaries",
+      "pathParams": [
+        "node"
+      ],
+      "query": null,
+      "body": null,
+      "output": {
+        "$defs": {
+          "SummedThread": {
+            "properties": {
+              "thread": {
+                "title": "Thread",
+                "type": "string"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              },
+              "waiting": {
+                "title": "Waiting",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "thread",
+              "line",
+              "waiting"
+            ],
+            "title": "SummedThread",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "session": {
+            "title": "Session",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "working",
+              "answered",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/$defs/SummedThread"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session",
+          "status",
+          "question",
+          "answer",
+          "places",
+          "threads",
+          "more"
         ],
         "title": "AskState",
         "type": "object"
@@ -1154,6 +1306,31 @@
       "query": null,
       "body": null,
       "output": {
+        "$defs": {
+          "SummedThread": {
+            "properties": {
+              "thread": {
+                "title": "Thread",
+                "type": "string"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              },
+              "waiting": {
+                "title": "Waiting",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "thread",
+              "line",
+              "waiting"
+            ],
+            "title": "SummedThread",
+            "type": "object"
+          }
+        },
         "properties": {
           "session": {
             "title": "Session",
@@ -1189,6 +1366,17 @@
             },
             "title": "Places",
             "type": "array"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/$defs/SummedThread"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
           }
         },
         "required": [
@@ -1196,7 +1384,9 @@
           "status",
           "question",
           "answer",
-          "places"
+          "places",
+          "threads",
+          "more"
         ],
         "title": "AskState",
         "type": "object"
@@ -1236,6 +1426,31 @@
         "type": "object"
       },
       "output": {
+        "$defs": {
+          "SummedThread": {
+            "properties": {
+              "thread": {
+                "title": "Thread",
+                "type": "string"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              },
+              "waiting": {
+                "title": "Waiting",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "thread",
+              "line",
+              "waiting"
+            ],
+            "title": "SummedThread",
+            "type": "object"
+          }
+        },
         "properties": {
           "session": {
             "title": "Session",
@@ -1271,6 +1486,17 @@
             },
             "title": "Places",
             "type": "array"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/$defs/SummedThread"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
           }
         },
         "required": [
@@ -1278,7 +1504,9 @@
           "status",
           "question",
           "answer",
-          "places"
+          "places",
+          "threads",
+          "more"
         ],
         "title": "AskState",
         "type": "object"
@@ -1310,6 +1538,31 @@
       "query": null,
       "body": null,
       "output": {
+        "$defs": {
+          "SummedThread": {
+            "properties": {
+              "thread": {
+                "title": "Thread",
+                "type": "string"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              },
+              "waiting": {
+                "title": "Waiting",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "thread",
+              "line",
+              "waiting"
+            ],
+            "title": "SummedThread",
+            "type": "object"
+          }
+        },
         "properties": {
           "session": {
             "title": "Session",
@@ -1345,6 +1598,17 @@
             },
             "title": "Places",
             "type": "array"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/$defs/SummedThread"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
           }
         },
         "required": [
@@ -1352,7 +1616,9 @@
           "status",
           "question",
           "answer",
-          "places"
+          "places",
+          "threads",
+          "more"
         ],
         "title": "AskState",
         "type": "object"
