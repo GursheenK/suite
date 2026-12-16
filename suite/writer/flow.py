@@ -116,11 +116,11 @@ def reached() -> Iterator[None]:
 
 
 def unsaid(failed: Exception) -> Exception:
-    """Answer what to raise for Flow's `failed`: not ready while its server is down or it refuses the person, else a bare failure."""
+    """Answer what to raise for Flow's `failed`: not ready while its server is down or it refuses the person, else failed for good."""
     if isinstance(failed, FlowServerDown):
         return ask.FlowNotReady(_("Flow is not running. Try again in a minute."))
 
     if isinstance(failed, frappe.PermissionError):
         return ask.FlowNotReady(_("Flow is not set up on this site"))
 
-    return RuntimeError("Flow failed the ask")
+    return ask.FlowFailed()

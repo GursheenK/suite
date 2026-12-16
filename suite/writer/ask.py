@@ -30,6 +30,12 @@ class FlowNotReady(frappe.ValidationError):
     http_status_code = 503
 
 
+class FlowFailed(Exception):
+    """Flow failed an ask in a way the person can't act on, so the page says so without Flow's words."""
+
+    http_status_code = 500
+
+
 class AskState(TypedDict):
     session: str
     status: Literal["working", "answered", "failed", "capped"]

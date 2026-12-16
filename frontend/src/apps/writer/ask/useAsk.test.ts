@@ -122,7 +122,7 @@ it("says why a run ended: its loop cap, a stop, the server's refusal, or one pla
   await vi.waitFor(() => expect(thread.ending.value).toBe(words))
   expect(thread.canRetry.value).toBe(false)
 
-  const fault = { type: 'RuntimeError', status: 500, message: 'Flow broke', fromServer: true }
+  const fault = { type: 'FlowFailed', status: 500, message: 'Flow broke', fromServer: true }
   mutation.mockRejectedValueOnce(new TransportError(fault))
   thread.ask('Who signs?')
   await vi.waitFor(() => expect(thread.refused.value).toBe(true))
