@@ -1,11 +1,4 @@
-import { TransportError } from '@/platform/transport'
-
-const TRANSIENT_STATUSES = new Set([0, 408, 429, 502, 503, 504])
 const WAKE_SPREAD_MS = 500
-
-export function isTransient(cause: unknown): cause is TransportError {
-  return cause instanceof TransportError && TRANSIENT_STATUSES.has(cause.status)
-}
 
 export function pause(ms: number, signal: AbortSignal, { wake = false } = {}): Promise<void> {
   return new Promise((resolve, reject) => {

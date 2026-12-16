@@ -16,10 +16,10 @@ import {
 import { readMaxFileSize } from '@/platform/boot'
 import { useSession } from '@/platform/session'
 import { translate as __ } from '@/platform/translation'
-import { TransportError, type PlatformError } from '@/platform/transport'
+import { isTransient, TransportError, type PlatformError } from '@/platform/transport'
 
 import { formatBytes } from '../../internal/format'
-import { isTransient, online, pause } from '../network'
+import { online, pause } from '../network'
 import { sha256 } from './checksum'
 import { createUploadRecords, type UploadRecord, type UploadRecords } from './records'
 import {
