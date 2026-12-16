@@ -6,7 +6,7 @@ import type { DriveNode } from '@/apps/drive/client/types'
 import { toast, type ToastId } from '@/platform/feedback'
 import { useSession } from '@/platform/session'
 import { translate as __ } from '@/platform/translation'
-import { isTransient, TransportError } from '@/platform/transport'
+import { isPassingFailure, TransportError } from '@/platform/transport'
 
 import { attachmentName } from '../internal/filename'
 import { formatBytes } from '../internal/format'
@@ -162,7 +162,7 @@ async function pollPatiently(
       setConnected(true)
       failures = 0
     } catch (cause) {
-      if (signal.aborted || !isTransient(cause)) throw cause
+      if (signal.aborted || !isPassingFailure(cause)) throw cause
       setConnected(false)
       failures += 1
     }

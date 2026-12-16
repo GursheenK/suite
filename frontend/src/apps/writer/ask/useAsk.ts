@@ -5,8 +5,8 @@ import type { DocumentSession } from '@/apps/drive'
 import { refusalText } from '@/platform/feedback'
 import { translate as __ } from '@/platform/translation'
 import {
+  isPassingFailure,
   isRefusal,
-  isTransient,
   TransportError,
   type MutationRef,
   type Operation,
@@ -202,7 +202,7 @@ async function poll(thread: Thread, sent: number, session: string, failures = 0)
       return refuse(thread, said(error, api.writer.asks.get))
     }
 
-    if (!isTransient(error) || failures === POLL_RETRIES) {
+    if (!isPassingFailure(error) || failures === POLL_RETRIES) {
       end(thread, session)
       return refuse(thread, '')
     }
