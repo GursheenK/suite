@@ -6,7 +6,7 @@ import { refusalText } from '@/platform/feedback'
 import { translate as __ } from '@/platform/translation'
 
 export type Asked = OutputOf<typeof api.writer.asks.get>
-export type AskKind = 'ask' | 'summary' | 'catchUp' | 'presentation'
+export type AskKind = Asked['kind']
 export type Earlier = NonNullable<OutputOf<typeof api.writer.presentations.earlier>['earlier']>
 
 interface Thread {
@@ -16,8 +16,8 @@ interface Thread {
   refused: Ref<boolean>
   refusal: ShallowRef<unknown>
   stopped: Ref<boolean>
-  kind: Ref<AskKind>
   offered: ShallowRef<Earlier | null>
+  sent: number
   timer?: ReturnType<typeof setTimeout>
 }
 
@@ -43,8 +43,8 @@ export function useAsk(session: DocumentSession) {
     refused: ref(false),
     refusal: shallowRef(null),
     stopped: ref(false),
-    kind: ref('ask'),
     offered: shallowRef(null),
+    sent: 0,
   }
   onScopeDispose(() => clearTimeout(thread.timer))
 
@@ -54,11 +54,19 @@ export function useAsk(session: DocumentSession) {
     refused: thread.refused,
     ending: computed(() => ending(thread)),
     stopped: thread.stopped,
-    kind: thread.kind,
     offered: thread.offered,
-    ask: (question: string) => void ask(thread, question),
-    sumUp: () => void sumUp(thread),
-    catchUp: () => void catchUp(thread),
+    ask: (question: string) =>
+      void start(thread, 'ask', question, (node) =>
+        client.mutation(api.writer.asks.create, { node, question }, options(thread)),
+      ),
+    sumUp: () =>
+      void start(thread, 'summary', __('Sum up the comments'), (node) =>
+        client.mutation(api.writer.asks.sumUp, { node }, options(thread)),
+      ),
+    catchUp: () =>
+      void start(thread, 'catch_up', __('Catch me up'), (node) =>
+        client.mutation(api.writer.asks.catchUp, { node }, options(thread)),
+      ),
     present: () => void present(thread),
     presentAgain: () => void presentAgain(thread),
     followUp: (question: string) => void followUp(thread, question),
@@ -73,40 +81,29 @@ function options(thread: Thread) {
   return { context: thread.session.credentials.context, silent: true }
 }
 
-function ask(thread: Thread, question: string) {
+function start(
+  thread: Thread,
+  kind: AskKind,
+  question: string,
+  begin: (node: string) => Promise<Asked>,
+) {
   thread.earlier.value = []
-  thread.kind.value = 'ask'
+  thread.offered.value = null
   const node = thread.session.nodeId
-  return send(thread, '', question, () =>
-    client.mutation(api.writer.asks.create, { node, question }, options(thread)),
-  )
-}
-
-function sumUp(thread: Thread) {
-  thread.earlier.value = []
-  thread.kind.value = 'summary'
-  const node = thread.session.nodeId
-  return send(thread, '', __('Sum up the comments'), () =>
-    client.mutation(api.writer.asks.sumUp, { node }, options(thread)),
-  )
-}
-
-function catchUp(thread: Thread) {
-  thread.earlier.value = []
-  thread.kind.value = 'catchUp'
-  const node = thread.session.nodeId
-  return send(thread, '', __('Catch me up'), () =>
-    client.mutation(api.writer.asks.catchUp, { node }, options(thread)),
-  )
+  return send(thread, { kind, session: '', question }, () => begin(node))
 }
 
 async function present(thread: Thread) {
   close(thread)
-  thread.kind.value = 'presentation'
-  thread.offered.value = await earlierOne(thread)
-  if (!thread.offered.value) {
+  const sent = thread.sent
+  const offered = await earlierOne(thread)
+  if (sent !== thread.sent) return
+
+  if (!offered) {
     return presentAgain(thread)
   }
+
+  thread.offered.value = offered
 }
 
 async function earlierOne(thread: Thread) {
@@ -121,10 +118,7 @@ async function earlierOne(thread: Thread) {
 }
 
 function presentAgain(thread: Thread) {
-  thread.offered.value = null
-  thread.kind.value = 'presentation'
-  const node = thread.session.nodeId
-  return send(thread, '', __('Make a presentation'), () =>
+  return start(thread, 'presentation', __('Make a presentation'), (node) =>
     client.mutation(api.writer.presentations.create, { node }, options(thread)),
   )
 }
@@ -134,7 +128,7 @@ function followUp(thread: Thread, question: string) {
   if (!asked?.session) return
 
   thread.earlier.value = [...thread.earlier.value, asked]
-  return send(thread, asked.session, question, () =>
+  return send(thread, { kind: asked.kind, session: asked.session, question }, () =>
     client.mutation(
       api.writer.asks.followUp,
       { session: asked.session, question },
@@ -147,48 +141,47 @@ async function stop(thread: Thread) {
   const asked = thread.latest.value
   if (!asked?.session) return
 
+  const sent = ++thread.sent
   clearTimeout(thread.timer)
   thread.stopped.value = true
   try {
     await client.mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
   } catch (error) {
-    refuse(thread, error)
+    if (sent === thread.sent) {
+      refuse(thread, error)
+    }
   }
 }
 
 function close(thread: Thread) {
   const asked = thread.latest.value
-  const running = asked?.status === 'working' && !thread.stopped.value
-  if (asked?.session && running && thread.kind.value !== 'presentation') {
-    client
-      .mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
-      .catch(() => null)
+  if (asked && !thread.stopped.value) {
+    halt(thread, asked)
   }
 
+  thread.sent += 1
   clearTimeout(thread.timer)
   thread.latest.value = null
   thread.earlier.value = []
   thread.refused.value = false
   thread.refusal.value = null
   thread.stopped.value = false
-  thread.kind.value = 'ask'
   thread.offered.value = null
 }
 
 async function send(
   thread: Thread,
-  session: string,
-  question: string,
-  start: () => Promise<Asked>,
+  asking: Pick<Asked, 'kind' | 'session' | 'question'>,
+  begin: () => Promise<Asked>,
 ) {
+  const sent = ++thread.sent
   clearTimeout(thread.timer)
   thread.refused.value = false
   thread.refusal.value = null
   thread.stopped.value = false
   thread.latest.value = {
-    session,
+    ...asking,
     status: 'working',
-    question,
     answer: null,
     places: [],
     threads: [],
@@ -197,30 +190,46 @@ async function send(
     presentation: null,
   }
   try {
-    show(thread, await start())
+    const asked = await begin()
+    if (sent !== thread.sent) {
+      return halt(thread, asked)
+    }
+
+    show(thread, sent, asked)
   } catch (error) {
-    refuse(thread, error)
+    if (sent === thread.sent) {
+      refuse(thread, error)
+    }
   }
 }
 
-function show(thread: Thread, asked: Asked) {
-  if (thread.stopped.value) return
+function halt(thread: Thread, asked: Asked) {
+  if (!asked.session || asked.status !== 'working' || asked.kind === 'presentation') return
 
+  client
+    .mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
+    .catch(() => null)
+}
+
+function show(thread: Thread, sent: number, asked: Asked) {
+  clearTimeout(thread.timer)
   thread.latest.value = asked
   if (asked.status === 'working') {
-    thread.timer = setTimeout(() => void poll(thread, asked.session), POLL_MS)
+    thread.timer = setTimeout(() => void poll(thread, sent, asked.session), POLL_MS)
   }
 }
 
-async function poll(thread: Thread, session: string) {
+async function poll(thread: Thread, sent: number, session: string) {
   try {
     const context = thread.session.credentials.context
     const asked = await client.query(api.writer.asks.get, { session }, { context })
-    if (thread.latest.value?.session === session) {
-      show(thread, asked)
+    if (sent === thread.sent) {
+      show(thread, sent, asked)
     }
   } catch (error) {
-    refuse(thread, error)
+    if (sent === thread.sent) {
+      refuse(thread, error)
+    }
   }
 }
 

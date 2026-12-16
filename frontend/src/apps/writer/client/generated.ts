@@ -310,6 +310,7 @@ export type AskStartInput = { question: string; node: string }
 
 export type AskStartOutput = {
   session: string
+  kind: 'ask' | 'summary' | 'catch_up' | 'presentation'
   status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
@@ -362,6 +363,7 @@ export type AskSumUpInput = { node: string }
 
 export type AskSumUpOutput = {
   session: string
+  kind: 'ask' | 'summary' | 'catch_up' | 'presentation'
   status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
@@ -417,6 +419,7 @@ export type AskCatchUpInput = { node: string }
 
 export type AskCatchUpOutput = {
   session: string
+  kind: 'ask' | 'summary' | 'catch_up' | 'presentation'
   status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
@@ -499,6 +502,7 @@ export type PresentationMakeInput = { node: string }
 
 export type PresentationMakeOutput = {
   session: string
+  kind: 'ask' | 'summary' | 'catch_up' | 'presentation'
   status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
@@ -555,6 +559,7 @@ export type AskStateInput = { session: string }
 
 export type AskStateOutput = {
   session: string
+  kind: 'ask' | 'summary' | 'catch_up' | 'presentation'
   status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
@@ -603,6 +608,7 @@ export type AskFollowUpInput = { question: string; session: string }
 
 export type AskFollowUpOutput = {
   session: string
+  kind: 'ask' | 'summary' | 'catch_up' | 'presentation'
   status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
@@ -655,6 +661,7 @@ export type AskStopInput = { session: string }
 
 export type AskStopOutput = {
   session: string
+  kind: 'ask' | 'summary' | 'catch_up' | 'presentation'
   status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null

@@ -1215,6 +1215,16 @@
             "title": "Session",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "ask",
+              "summary",
+              "catch_up",
+              "presentation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "working",
@@ -1281,6 +1291,7 @@
         },
         "required": [
           "session",
+          "kind",
           "status",
           "question",
           "answer",
@@ -1458,6 +1469,16 @@
             "title": "Session",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "ask",
+              "summary",
+              "catch_up",
+              "presentation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "working",
@@ -1524,6 +1545,7 @@
         },
         "required": [
           "session",
+          "kind",
           "status",
           "question",
           "answer",
@@ -1701,6 +1723,16 @@
             "title": "Session",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "ask",
+              "summary",
+              "catch_up",
+              "presentation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "working",
@@ -1767,6 +1799,7 @@
         },
         "required": [
           "session",
+          "kind",
           "status",
           "question",
           "answer",
@@ -2007,6 +2040,16 @@
             "title": "Session",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "ask",
+              "summary",
+              "catch_up",
+              "presentation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "working",
@@ -2073,6 +2116,7 @@
         },
         "required": [
           "session",
+          "kind",
           "status",
           "question",
           "answer",
@@ -2250,6 +2294,16 @@
             "title": "Session",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "ask",
+              "summary",
+              "catch_up",
+              "presentation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "working",
@@ -2316,6 +2370,7 @@
         },
         "required": [
           "session",
+          "kind",
           "status",
           "question",
           "answer",
@@ -2500,6 +2555,16 @@
             "title": "Session",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "ask",
+              "summary",
+              "catch_up",
+              "presentation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "working",
@@ -2566,6 +2631,7 @@
         },
         "required": [
           "session",
+          "kind",
           "status",
           "question",
           "answer",
@@ -2741,6 +2807,16 @@
             "title": "Session",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "ask",
+              "summary",
+              "catch_up",
+              "presentation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "working",
@@ -2807,6 +2883,7 @@
         },
         "required": [
           "session",
+          "kind",
           "status",
           "question",
           "answer",

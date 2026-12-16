@@ -174,7 +174,7 @@ const draft = ref('')
 const latest = computed(() => props.thread.latest.value)
 const offered = computed(() => props.thread.offered.value)
 const madeOn = computed(() => dateLabel(offered.value?.made_on ?? '', MADE_RECENT, MADE_OLDER))
-const presenting = computed(() => props.thread.kind.value === 'presentation')
+const presenting = computed(() => latest.value?.kind === 'presentation')
 const made = computed(() => latest.value?.presentation?.node ?? null)
 const shown = computed(() => !!latest.value || !!offered.value)
 const stepAt = computed(() => {
@@ -198,7 +198,7 @@ const steps = computed(() =>
 const working = computed(() => latest.value?.status === 'working' && !props.thread.stopped.value)
 const answer = computed(() => latest.value?.answer || props.thread.ending.value)
 const canFollowUp = computed(
-  () => !!latest.value?.session && !working.value && props.thread.kind.value === 'ask',
+  () => !!latest.value?.session && !working.value && latest.value?.kind === 'ask',
 )
 const caughtUp = computed(() => latest.value?.catch_up ?? null)
 const caughtUpNote = computed(() => {

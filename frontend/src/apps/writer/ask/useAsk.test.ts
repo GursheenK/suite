@@ -22,8 +22,14 @@ vi.mock('@/api', () => ({
 const session = fromPartial<DocumentSession>({ nodeId: 'doc1', credentials: { context: {} } })
 const earlier = { node: 'p1', made_on: '2026-12-15T10:00:00' }
 
-it('makes a presentation at once, and offers the earlier one before making another', async () => {
-  mutation.mockResolvedValue({ session: 's1', status: 'done', presentation: null })
+function held() {
+  let land: (value: unknown) => void = () => undefined
+  const promise = new Promise((resolve) => (land = resolve))
+  return { promise, land }
+}
+
+it('makes a presentation at once, offers the earlier one first, and makes none once closed', async () => {
+  mutation.mockResolvedValue({ session: 's1', kind: 'presentation', status: 'done' })
   const thread = effectScope().run(() => useAsk(session))!
 
   query.mockResolvedValueOnce({ earlier: null })
@@ -41,30 +47,59 @@ it('makes a presentation at once, and offers the earlier one before making anoth
   await vi.waitFor(() => expect(mutation).toHaveBeenCalledTimes(2))
   expect(mutation).toHaveBeenLastCalledWith('create', { node: 'doc1' }, expect.anything())
   expect(thread.offered.value).toBeNull()
+
+  const looking = held()
+  query.mockReturnValueOnce(looking.promise)
+  thread.present()
+  thread.close()
+  looking.land({ earlier: null })
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(mutation).toHaveBeenCalledTimes(2)
+  expect(thread.latest.value).toBeNull()
 })
 
-it('stops a running ask when the card closes', async () => {
-  mutation.mockResolvedValue({ session: 's2', status: 'working', presentation: null })
+it('shows only the latest ask, and stops an ask it replaced or closed once its session lands', async () => {
   const thread = effectScope().run(() => useAsk(session))!
+  const first = held()
+  mutation.mockReturnValueOnce(first.promise)
   thread.ask('What does it cost?')
-  await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s2'))
+  mutation.mockResolvedValueOnce({ session: 's2', kind: 'ask', status: 'answered', answer: 'Ten' })
+  thread.ask('And the tax?')
+  await vi.waitFor(() => expect(thread.latest.value?.answer).toBe('Ten'))
+  first.land({ session: 's1', kind: 'ask', status: 'working' })
+  await vi.waitFor(() =>
+    expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's1' }, expect.anything()),
+  )
+  expect(thread.latest.value?.session).toBe('s2')
 
+  mutation.mockResolvedValueOnce({ session: 's3', kind: 'ask', status: 'working' })
+  thread.ask('Who pays?')
+  await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s3'))
   thread.close()
+  expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's3' }, expect.anything())
 
-  expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's2' }, expect.anything())
+  const unseen = held()
+  mutation.mockReturnValueOnce(unseen.promise)
+  thread.ask('When?')
+  thread.close()
+  unseen.land({ session: 's4', kind: 'ask', status: 'working' })
+  await vi.waitFor(() =>
+    expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's4' }, expect.anything()),
+  )
+  expect(thread.latest.value).toBeNull()
 })
 
 it("says why a run ended: its loop cap, a stop, the server's refusal, or one plain sentence", async () => {
   const thread = effectScope().run(() => useAsk(session))!
-  mutation.mockResolvedValueOnce({ session: 's3', status: 'capped', presentation: null })
+  mutation.mockResolvedValueOnce({ session: 's5', kind: 'ask', status: 'capped' })
   thread.ask('What does it cost?')
   await vi.waitFor(() => expect(thread.latest.value?.status).toBe('capped'))
   expect(thread.ending.value).toBe('Flow ran out of steps before it finished.')
 
-  mutation.mockResolvedValueOnce({ session: 's4', status: 'working', presentation: null })
-  mutation.mockResolvedValueOnce({ session: 's4', status: 'working', presentation: null })
+  mutation.mockResolvedValueOnce({ session: 's6', kind: 'ask', status: 'working' })
+  mutation.mockResolvedValueOnce({ session: 's6', kind: 'ask', status: 'working' })
   thread.ask('And the tax?')
-  await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s4'))
+  await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s6'))
   thread.stop()
   expect(thread.ending.value).toBe('Stopped.')
 

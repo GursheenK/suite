@@ -516,6 +516,11 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
         },
         properties: {
           session: { title: 'Session', type: 'string' },
+          kind: {
+            enum: ['ask', 'summary', 'catch_up', 'presentation'],
+            title: 'Kind',
+            type: 'string',
+          },
           status: {
             enum: ['working', 'answered', 'failed', 'capped'],
             title: 'Status',
@@ -531,6 +536,7 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
         },
         required: [
           'session',
+          'kind',
           'status',
           'question',
           'answer',
@@ -614,6 +620,11 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
         },
         properties: {
           session: { title: 'Session', type: 'string' },
+          kind: {
+            enum: ['ask', 'summary', 'catch_up', 'presentation'],
+            title: 'Kind',
+            type: 'string',
+          },
           status: {
             enum: ['working', 'answered', 'failed', 'capped'],
             title: 'Status',
@@ -629,6 +640,7 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
         },
         required: [
           'session',
+          'kind',
           'status',
           'question',
           'answer',
@@ -712,6 +724,11 @@ export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> 
         },
         properties: {
           session: { title: 'Session', type: 'string' },
+          kind: {
+            enum: ['ask', 'summary', 'catch_up', 'presentation'],
+            title: 'Kind',
+            type: 'string',
+          },
           status: {
             enum: ['working', 'answered', 'failed', 'capped'],
             title: 'Status',
@@ -727,6 +744,7 @@ export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> 
         },
         required: [
           'session',
+          'kind',
           'status',
           'question',
           'answer',
@@ -853,6 +871,11 @@ export const operationPresentationMake: Validators<PresentationMakeInput, Presen
           },
           properties: {
             session: { title: 'Session', type: 'string' },
+            kind: {
+              enum: ['ask', 'summary', 'catch_up', 'presentation'],
+              title: 'Kind',
+              type: 'string',
+            },
             status: {
               enum: ['working', 'answered', 'failed', 'capped'],
               title: 'Status',
@@ -868,6 +891,7 @@ export const operationPresentationMake: Validators<PresentationMakeInput, Presen
           },
           required: [
             'session',
+            'kind',
             'status',
             'question',
             'answer',
@@ -951,6 +975,11 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
         },
         properties: {
           session: { title: 'Session', type: 'string' },
+          kind: {
+            enum: ['ask', 'summary', 'catch_up', 'presentation'],
+            title: 'Kind',
+            type: 'string',
+          },
           status: {
             enum: ['working', 'answered', 'failed', 'capped'],
             title: 'Status',
@@ -966,6 +995,7 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
         },
         required: [
           'session',
+          'kind',
           'status',
           'question',
           'answer',
@@ -1052,6 +1082,11 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
         },
         properties: {
           session: { title: 'Session', type: 'string' },
+          kind: {
+            enum: ['ask', 'summary', 'catch_up', 'presentation'],
+            title: 'Kind',
+            type: 'string',
+          },
           status: {
             enum: ['working', 'answered', 'failed', 'capped'],
             title: 'Status',
@@ -1067,6 +1102,7 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
         },
         required: [
           'session',
+          'kind',
           'status',
           'question',
           'answer',
@@ -1150,6 +1186,11 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
         },
         properties: {
           session: { title: 'Session', type: 'string' },
+          kind: {
+            enum: ['ask', 'summary', 'catch_up', 'presentation'],
+            title: 'Kind',
+            type: 'string',
+          },
           status: {
             enum: ['working', 'answered', 'failed', 'capped'],
             title: 'Status',
@@ -1165,6 +1206,7 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
         },
         required: [
           'session',
+          'kind',
           'status',
           'question',
           'answer',

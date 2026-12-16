@@ -26,6 +26,7 @@ SUM_UP = "suite/Sum up the comments"
 CATCH_UP = "suite/Catch me up"
 PRESENT = "suite/Make a presentation"
 AGENTS = (AGENT, SUM_UP, CATCH_UP, PRESENT)
+KINDS = {AGENT: "ask", SUM_UP: "summary", CATCH_UP: "catch_up", PRESENT: "presentation"}
 MADE = "Writer Presentation"
 NODE = "Drive Node"
 DAY = 24 * 60 * 60
@@ -73,6 +74,7 @@ class Presenting(TypedDict):
 
 class AskState(TypedDict):
     session: str
+    kind: Literal["ask", "summary", "catch_up", "presentation"]
     status: Literal["working", "answered", "failed", "capped"]
     question: str
     answer: str | None
@@ -135,6 +137,7 @@ def state(session: str) -> AskState:
 
     return {
         "session": session,
+        "kind": KINDS[agent],
         "status": run.status,
         "question": run.input,
         "answer": answer,
