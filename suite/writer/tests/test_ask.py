@@ -166,6 +166,7 @@ class TestAskAsThePerson(CheckpointCase):
             "create_session": ("Flow Session", lambda: api.create_session(ask.AGENT)),
             "run": ("Flow Session", lambda: api.run(session, "Anything else?")),
             "set_model": ("Flow Session", lambda: api.set_model(session, self.model)),
+            "compact": ("Flow Session", lambda: api.compact(session)),
             "entries": ("Flow Session", lambda: api.entries(session)),
             "list sessions": ("Flow Session", lambda: v1.document_list("Flow Session")),
             "read session": ("Flow Session", lambda: v1.read_doc("Flow Session", session)),
