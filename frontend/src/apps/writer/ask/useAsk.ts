@@ -1,0 +1,139 @@
+import { onScopeDispose, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
+
+import { api, client, type OutputOf } from '@/api'
+import type { DocumentSession } from '@/apps/drive'
+import { translate as __ } from '@/platform/translation'
+
+export type Asked = OutputOf<typeof api.writer.asks.get>
+
+interface Thread {
+  session: DocumentSession
+  latest: ShallowRef<Asked | null>
+  earlier: ShallowRef<Asked[]>
+  refusal: Ref<string | null>
+  stopped: Ref<boolean>
+  timer?: ReturnType<typeof setTimeout>
+}
+
+const POLL_MS = 1_500
+
+export function useAsk(session: DocumentSession) {
+  const thread: Thread = {
+    session,
+    latest: shallowRef(null),
+    earlier: shallowRef([]),
+    refusal: ref(null),
+    stopped: ref(false),
+  }
+  onScopeDispose(() => clearTimeout(thread.timer))
+
+  return {
+    latest: thread.latest,
+    earlier: thread.earlier,
+    refusal: thread.refusal,
+    stopped: thread.stopped,
+    ask: (question: string) => void ask(thread, question),
+    followUp: (question: string) => void followUp(thread, question),
+    stop: () => void stop(thread),
+    close: () => close(thread),
+  }
+}
+
+export type AskThread = ReturnType<typeof useAsk>
+
+function options(thread: Thread) {
+  return { context: thread.session.credentials.context, silent: true }
+}
+
+function ask(thread: Thread, question: string) {
+  thread.earlier.value = []
+  const node = thread.session.nodeId
+  return send(thread, '', question, () =>
+    client.mutation(api.writer.asks.create, { node, question }, options(thread)),
+  )
+}
+
+function followUp(thread: Thread, question: string) {
+  const asked = thread.latest.value
+  if (!asked?.session) return
+
+  thread.earlier.value = [...thread.earlier.value, asked]
+  return send(thread, asked.session, question, () =>
+    client.mutation(
+      api.writer.asks.followUp,
+      { session: asked.session, question },
+      options(thread),
+    ),
+  )
+}
+
+async function stop(thread: Thread) {
+  const asked = thread.latest.value
+  if (!asked?.session) return
+
+  clearTimeout(thread.timer)
+  thread.stopped.value = true
+  try {
+    await client.mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
+  } catch (error) {
+    refuse(thread, error)
+  }
+}
+
+function close(thread: Thread) {
+  clearTimeout(thread.timer)
+  thread.latest.value = null
+  thread.earlier.value = []
+  thread.refusal.value = null
+  thread.stopped.value = false
+}
+
+async function send(
+  thread: Thread,
+  session: string,
+  question: string,
+  start: () => Promise<Asked>,
+) {
+  clearTimeout(thread.timer)
+  thread.refusal.value = null
+  thread.stopped.value = false
+  thread.latest.value = { session, status: 'working', question, answer: null, places: [] }
+  try {
+    show(thread, await start())
+  } catch (error) {
+    refuse(thread, error)
+  }
+}
+
+function show(thread: Thread, asked: Asked) {
+  if (thread.stopped.value) return
+
+  thread.latest.value = asked
+  if (asked.status === 'working') {
+    thread.timer = setTimeout(() => void poll(thread, asked.session), POLL_MS)
+  }
+}
+
+async function poll(thread: Thread, session: string) {
+  try {
+    const context = thread.session.credentials.context
+    const asked = await client.query(api.writer.asks.get, { session }, { context })
+    if (thread.latest.value?.session === session) {
+      show(thread, asked)
+    }
+  } catch (error) {
+    refuse(thread, error)
+  }
+}
+
+function refuse(thread: Thread, error: unknown) {
+  const asked = thread.latest.value
+  if (asked) {
+    thread.latest.value = { ...asked, status: 'failed' }
+  }
+
+  thread.refusal.value = __('Flow could not answer. Try again.')
+  if (error instanceof Error && error.message) {
+    thread.refusal.value = error.message
+  }
+}

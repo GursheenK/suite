@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowReactive, toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, ref, shallowReactive, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 
 export interface PaletteCommand {
   id: string
@@ -18,6 +18,11 @@ export interface PaletteCommandGroup {
   commands: PaletteCommand[]
 }
 
+export interface PaletteAsk {
+  about: string
+  run: (question: string) => void
+}
+
 export const useRootStore = defineStore('suite-root', () => {
   const theme = ref<'light' | 'dark'>('light')
   const paletteOpen = ref(false)
@@ -27,6 +32,7 @@ export const useRootStore = defineStore('suite-root', () => {
   const paletteGroups = computed(() =>
     [...paletteRegistrations.values()].flatMap((groups) => toValue(groups)),
   )
+  const paletteAsk = shallowRef<PaletteAsk | null>(null)
 
   function setTheme(next: 'light' | 'dark') {
     theme.value = next
@@ -41,11 +47,22 @@ export const useRootStore = defineStore('suite-root', () => {
     }
   }
 
+  function offerPaletteAsk(ask: PaletteAsk) {
+    paletteAsk.value = ask
+    return () => {
+      if (paletteAsk.value === ask) {
+        paletteAsk.value = null
+      }
+    }
+  }
+
   return {
     theme,
     paletteOpen,
     paletteGroups,
+    paletteAsk,
     setTheme,
     registerPaletteGroups,
+    offerPaletteAsk,
   }
 })
