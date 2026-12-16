@@ -13,6 +13,7 @@ import {
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { api, client } from '@/api'
 import {
   DriveDocumentSidePanel as DocumentSidePanel,
   DriveDocumentStrip as DocumentStrip,
@@ -31,6 +32,8 @@ import {
   type DocumentVersion,
   type MissingImage,
 } from '@/apps/drive'
+import AskCard from '@/apps/writer/ask/AskCard.vue'
+import { useAsk } from '@/apps/writer/ask/useAsk'
 import { anchorEnds, anchorQuote } from '@/apps/writer/collab/anchors'
 import type { ThreadPlaces } from '@/apps/writer/collab/highlights'
 import { withinTenSeconds } from '@/apps/writer/collab/timeout'
@@ -62,6 +65,7 @@ import UsersBar from '@/platform/collab/UsersBar.vue'
 import { useHideRail } from '@/platform/rail'
 import { useSession } from '@/platform/session'
 import { translate as __ } from '@/platform/translation'
+import { useRootStore } from '@/stores/root'
 
 import { frozenBanner, isSafeOnDevice, notUpgradedBanner, upgradingBanner } from './collabMessages'
 import { downloadHTML } from './exports'
@@ -325,6 +329,48 @@ const hasLostReadAccess = computed(() => !readable.value)
 const hasFailedToOpen = computed(
   () => collabMode.value === 'failed' || documentResource.readFailure !== null,
 )
+const root = useRootStore()
+const thread = useAsk(props.session)
+const flowReady = ref(false)
+const canAsk = computed(() => flowReady.value && readable.value && !hasFailedToOpen.value)
+let withdrawAsk: (() => void) | null = null
+watch(
+  canAsk,
+  (can) => {
+    withdrawAsk?.()
+    withdrawAsk = null
+    if (!can) {
+      thread.close()
+      return
+    }
+
+    const session = props.session
+    withdrawAsk = root.offerPaletteAsk({
+      get about() {
+        return session.title.value
+      },
+      run: thread.ask,
+    })
+  },
+  { immediate: true },
+)
+const askEditor = computed(() => editorSurface.value?.editor ?? null)
+async function checkFlow() {
+  try {
+    const status = await client.query(
+      api.writer.flow.status,
+      {},
+      { context: props.session.credentials.context },
+    )
+    flowReady.value = status.ready
+  } catch {
+    flowReady.value = false
+  }
+}
+
+function openAsk() {
+  root.paletteOpen = true
+}
 const failureMessage = computed(() => {
   if (collabMode.value === 'failed') {
     return openFailure.value
@@ -706,6 +752,7 @@ onMounted(() => {
   window.addEventListener('beforeunload', warnBeforeUnload)
   void openCollab()
   void viewRequestedCopy()
+  void checkFlow()
 })
 
 onBeforeUnmount(() => {
@@ -714,6 +761,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', warnBeforeUnload)
   stopWaiting()
   closeCollab()
+  withdrawAsk?.()
 })
 </script>
 
@@ -732,6 +780,23 @@ onBeforeUnmount(() => {
     >
       <template #actions>
         <UsersBar v-if="peers.length" :users="peers" />
+        <template v-if="canAsk">
+          <Button
+            class="max-md:hidden"
+            variant="ghost"
+            icon-left="lucide-sparkles"
+            :label="__('Ask Flow')"
+            @click="openAsk"
+          />
+          <Button
+            class="md:hidden"
+            variant="ghost"
+            icon="lucide-sparkles"
+            :tooltip="__('Ask Flow')"
+            :aria-label="__('Ask Flow')"
+            @click="openAsk"
+          />
+        </template>
       </template>
       <template #menu>
         <WriterDocumentMenu
@@ -876,6 +941,7 @@ onBeforeUnmount(() => {
           </component>
         </div>
       </template>
+      <AskCard v-if="canAsk" :thread="thread" :editor="askEditor" />
     </div>
   </div>
 </template>

@@ -12,6 +12,7 @@ import { paletteSearchSources } from '@/composition/appRegistry'
 import { PALETTE_SEARCH_KEY, type AreaDefinition } from '@/platform/contracts'
 import { useSession } from '@/platform/session'
 import SuiteCommandPalette from '@/shell/SuiteCommandPalette.vue'
+import { useRootStore } from '@/stores/root'
 
 type SuiteAccount = NonNullable<OutputOf<typeof api.suite.account.get>>
 type MailUser = NonNullable<OutputOf<typeof api.mail.account.get>>
@@ -296,6 +297,25 @@ describe('Suite command palette', () => {
     await vi.waitFor(() =>
       expect(router.currentRoute.value.path).toBe('/d/plan-doc/quarterly-plan'),
     )
+  })
+
+  it('asks Flow with Enter on the Ask row, and leaves Tab alone', async () => {
+    await mountPalette('/contacts')
+    const run = vi.fn()
+    useRootStore().offerPaletteAsk({ about: 'Launch plan', run })
+    const input = await openPalette()
+    const rows = await search(input, 'plan', 'Ask Flow: plan')
+    press(input, 'Tab')
+    expect(run).not.toHaveBeenCalled()
+
+    const ask = rows.find((row) => rowText(row).name === 'Ask Flow: plan')!
+    for (const _row of rows.slice(0, rows.indexOf(ask))) {
+      press(input, 'ArrowDown')
+    }
+
+    await vi.waitFor(() => expect(ask.getAttribute('data-state')).toBe('active'))
+    press(input, 'Enter')
+    await vi.waitFor(() => expect(run).toHaveBeenCalledWith('plan'))
   })
 
   it('does not load the mail account on a Drive page', async () => {
