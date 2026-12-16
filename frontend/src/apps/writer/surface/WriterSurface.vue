@@ -387,6 +387,13 @@ const flowGroups = computed<PaletteCommandGroup[]>(() => {
     })
   }
 
+  commands.push({
+    id: 'writer-present',
+    label: __('Make a presentation'),
+    icon: 'lucide-presentation',
+    enterHint: askHint,
+    run: thread.present,
+  })
   return [{ label: __('This document'), commands }]
 })
 const withdrawFlowGroups = root.registerPaletteGroups('writer-flow', flowGroups)

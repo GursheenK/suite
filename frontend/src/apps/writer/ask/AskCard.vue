@@ -1,6 +1,6 @@
 <template>
   <section
-    v-if="latest"
+    v-if="shown"
     class="absolute bottom-4 right-4 z-20 flex max-h-[70%] w-80 max-w-[calc(100%-2rem)] flex-col gap-3 overflow-y-auto rounded-6 border border-outline-gray-2 bg-surface-elevation-2 p-3 shadow-lg"
     :aria-label="__('Flow')"
   >
@@ -12,6 +12,14 @@
       <Button variant="ghost" icon="lucide-x" :aria-label="__('Close')" @click="thread.close()" />
     </header>
 
+    <div v-if="offered" class="flex flex-col gap-2">
+      <p class="text-p-sm text-ink-gray-8">{{ __('You made one on {0}', [madeOn]) }}</p>
+      <div class="flex items-center gap-1">
+        <Button size="sm" variant="solid" :label="__('Open')" :route="opening(offered.node)" />
+        <Button size="sm" :label="__('Make a new one')" @click="thread.presentAgain()" />
+      </div>
+    </div>
+
     <details
       v-for="(asked, index) in thread.earlier.value"
       :key="index"
@@ -21,17 +29,38 @@
       <p class="mt-1 whitespace-pre-line text-ink-gray-7">{{ asked.answer }}</p>
     </details>
 
-    <p class="text-sm-medium text-ink-gray-8">{{ latest.question }}</p>
+    <p v-if="latest" class="text-sm-medium text-ink-gray-8">{{ latest.question }}</p>
 
-    <div v-if="working" class="flex items-center justify-between gap-2">
-      <span class="text-p-sm text-ink-gray-5" role="status">{{ __('Reading {0}…', [about]) }}</span>
+    <div v-if="made" class="flex items-center justify-between gap-2">
+      <p class="text-p-sm text-ink-gray-8" role="status">{{ __('Presentation ready') }}</p>
+      <Button size="sm" variant="solid" :label="__('Open')" :route="opening(made)" />
+    </div>
+    <div v-else-if="working" class="flex items-start justify-between gap-2">
+      <ol v-if="presenting" class="flex flex-col gap-1" role="status">
+        <li
+          v-for="step in steps"
+          :key="step.label"
+          class="flex items-center gap-2 text-p-sm"
+          :class="step.text"
+        >
+          <LoadingIndicator v-if="step.now" class="size-3.5 text-ink-gray-5" />
+          <span v-else class="size-3.5" :class="step.icon" aria-hidden="true" />
+          {{ step.label }}
+        </li>
+      </ol>
+      <span v-else class="text-p-sm text-ink-gray-5" role="status">
+        {{ __('Reading {0}…', [about]) }}
+      </span>
       <Button size="sm" :label="__('Stop')" @click="thread.stop()" />
     </div>
     <p v-else-if="thread.refusal.value" class="text-p-sm text-ink-red-4" role="alert">
       {{ thread.refusal.value }}
     </p>
     <p v-else-if="thread.stopped.value" class="text-p-sm text-ink-gray-5">{{ __('Stopped.') }}</p>
-    <template v-else>
+    <p v-else-if="presenting" class="text-p-sm text-ink-gray-8">
+      {{ __('Flow could not make the presentation. Try again.') }}
+    </p>
+    <template v-else-if="latest">
       <div v-if="caughtUp" class="flex flex-col gap-2">
         <p class="px-1.5 text-p-sm text-ink-gray-5">{{ caughtUpNote }}</p>
         <p v-if="editedBy" class="px-1.5 text-p-sm text-ink-gray-7">{{ editedBy }}</p>
@@ -121,7 +150,7 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
-import { Button, TextInput } from 'frappe-ui'
+import { Button, LoadingIndicator, TextInput } from 'frappe-ui'
 import { computed, ref } from 'vue'
 
 import { toast } from '@/platform/feedback'
@@ -135,9 +164,35 @@ const RECENT: Intl.DateTimeFormatOptions = { weekday: 'long', hour: 'numeric', m
 const OLDER: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', hour: 'numeric' }
 const DAY_MS = 86_400_000
 const RECENT_DAYS = 6
+const MADE_RECENT: Intl.DateTimeFormatOptions = { weekday: 'long' }
+const MADE_OLDER: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
+const STEPS = { writing: 1, making: 2 } as const
 
 const draft = ref('')
 const latest = computed(() => props.thread.latest.value)
+const offered = computed(() => props.thread.offered.value)
+const madeOn = computed(() => dateLabel(offered.value?.made_on ?? '', MADE_RECENT, MADE_OLDER))
+const presenting = computed(() => props.thread.kind.value === 'presentation')
+const made = computed(() => latest.value?.presentation?.node ?? null)
+const shown = computed(() => !!latest.value || !!offered.value)
+const stepAt = computed(() => {
+  const step = latest.value?.presentation?.step
+  if (step === 'writing' || step === 'making') {
+    return STEPS[step]
+  }
+
+  return 0
+})
+const steps = computed(() =>
+  [__('Reading the doc'), __('Writing the slides'), __('Making the presentation')].map(
+    (label, index) => ({
+      label,
+      now: index === stepAt.value,
+      text: index > stepAt.value ? 'text-ink-gray-5' : 'text-ink-gray-8',
+      icon: index < stepAt.value ? 'lucide-check' : 'lucide-circle',
+    }),
+  ),
+)
 const working = computed(() => latest.value?.status === 'working' && !props.thread.stopped.value)
 const answer = computed(() => latest.value?.answer || __('Flow could not answer. Try again.'))
 const canFollowUp = computed(
@@ -154,7 +209,7 @@ const caughtUpNote = computed(() => {
     return __('Your last visit was too long ago to compare. Here is what the doc says now.')
   }
 
-  const since = sinceLabel(caughtUp.value?.since ?? '')
+  const since = dateLabel(caughtUp.value?.since ?? '', RECENT, OLDER)
   if (!caughtUp.value?.editors.length) {
     return __('Nothing new from others since {0}', [since])
   }
@@ -200,10 +255,18 @@ const copied = computed(() => {
   return answer.value
 })
 
-function sinceLabel(stamp: string) {
+function dateLabel(
+  stamp: string,
+  recentForm: Intl.DateTimeFormatOptions,
+  olderForm: Intl.DateTimeFormatOptions,
+) {
   const date = new Date(stamp)
   const recent = Date.now() - date.getTime() < RECENT_DAYS * DAY_MS
-  return new Intl.DateTimeFormat(undefined, recent ? RECENT : OLDER).format(date)
+  return new Intl.DateTimeFormat(undefined, recent ? recentForm : olderForm).format(date)
+}
+
+function opening(node: string) {
+  return { name: 'document-host', params: { node } }
 }
 
 function copiedLine(caught: { place: string | null; line: string }) {

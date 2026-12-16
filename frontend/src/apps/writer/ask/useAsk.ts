@@ -5,7 +5,8 @@ import type { DocumentSession } from '@/apps/drive'
 import { translate as __ } from '@/platform/translation'
 
 export type Asked = OutputOf<typeof api.writer.asks.get>
-export type AskKind = 'ask' | 'summary' | 'catchUp'
+export type AskKind = 'ask' | 'summary' | 'catchUp' | 'presentation'
+export type Earlier = NonNullable<OutputOf<typeof api.writer.presentations.earlier>['earlier']>
 
 interface Thread {
   session: DocumentSession
@@ -14,6 +15,7 @@ interface Thread {
   refusal: Ref<string | null>
   stopped: Ref<boolean>
   kind: Ref<AskKind>
+  offered: ShallowRef<Earlier | null>
   timer?: ReturnType<typeof setTimeout>
 }
 
@@ -27,6 +29,7 @@ export function useAsk(session: DocumentSession) {
     refusal: ref(null),
     stopped: ref(false),
     kind: ref('ask'),
+    offered: shallowRef(null),
   }
   onScopeDispose(() => clearTimeout(thread.timer))
 
@@ -36,9 +39,12 @@ export function useAsk(session: DocumentSession) {
     refusal: thread.refusal,
     stopped: thread.stopped,
     kind: thread.kind,
+    offered: thread.offered,
     ask: (question: string) => void ask(thread, question),
     sumUp: () => void sumUp(thread),
     catchUp: () => void catchUp(thread),
+    present: () => void present(thread),
+    presentAgain: () => void presentAgain(thread),
     followUp: (question: string) => void followUp(thread, question),
     stop: () => void stop(thread),
     close: () => close(thread),
@@ -78,6 +84,35 @@ function catchUp(thread: Thread) {
   )
 }
 
+async function present(thread: Thread) {
+  close(thread)
+  thread.kind.value = 'presentation'
+  thread.offered.value = await earlierOne(thread)
+  if (!thread.offered.value) {
+    return presentAgain(thread)
+  }
+}
+
+async function earlierOne(thread: Thread) {
+  try {
+    const context = thread.session.credentials.context
+    const node = thread.session.nodeId
+    const { earlier } = await client.query(api.writer.presentations.earlier, { node }, { context })
+    return earlier
+  } catch {
+    return null
+  }
+}
+
+function presentAgain(thread: Thread) {
+  thread.offered.value = null
+  thread.kind.value = 'presentation'
+  const node = thread.session.nodeId
+  return send(thread, '', __('Make a presentation'), () =>
+    client.mutation(api.writer.presentations.create, { node }, options(thread)),
+  )
+}
+
 function followUp(thread: Thread, question: string) {
   const asked = thread.latest.value
   if (!asked?.session) return
@@ -112,6 +147,7 @@ function close(thread: Thread) {
   thread.refusal.value = null
   thread.stopped.value = false
   thread.kind.value = 'ask'
+  thread.offered.value = null
 }
 
 async function send(
@@ -132,6 +168,7 @@ async function send(
     threads: [],
     more: 0,
     catch_up: null,
+    presentation: null,
   }
   try {
     show(thread, await start())
