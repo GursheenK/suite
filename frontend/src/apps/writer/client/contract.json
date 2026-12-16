@@ -1079,6 +1079,82 @@
       },
       "output": {
         "$defs": {
+          "CaughtUp": {
+            "properties": {
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Since"
+              },
+              "mode": {
+                "enum": [
+                  "changes",
+                  "first",
+                  "stale"
+                ],
+                "title": "Mode",
+                "type": "string"
+              },
+              "editors": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Editors",
+                "type": "array"
+              },
+              "comments": {
+                "title": "Comments",
+                "type": "integer"
+              },
+              "lines": {
+                "items": {
+                  "$ref": "#/$defs/CaughtUpLine"
+                },
+                "title": "Lines",
+                "type": "array"
+              }
+            },
+            "required": [
+              "since",
+              "mode",
+              "editors",
+              "comments",
+              "lines"
+            ],
+            "title": "CaughtUp",
+            "type": "object"
+          },
+          "CaughtUpLine": {
+            "properties": {
+              "place": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Place"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              }
+            },
+            "required": [
+              "place",
+              "line"
+            ],
+            "title": "CaughtUpLine",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1149,6 +1225,16 @@
           "more": {
             "title": "More",
             "type": "integer"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CaughtUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1158,7 +1244,8 @@
           "answer",
           "places",
           "threads",
-          "more"
+          "more",
+          "catch_up"
         ],
         "title": "AskState",
         "type": "object"
@@ -1193,6 +1280,82 @@
       "body": null,
       "output": {
         "$defs": {
+          "CaughtUp": {
+            "properties": {
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Since"
+              },
+              "mode": {
+                "enum": [
+                  "changes",
+                  "first",
+                  "stale"
+                ],
+                "title": "Mode",
+                "type": "string"
+              },
+              "editors": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Editors",
+                "type": "array"
+              },
+              "comments": {
+                "title": "Comments",
+                "type": "integer"
+              },
+              "lines": {
+                "items": {
+                  "$ref": "#/$defs/CaughtUpLine"
+                },
+                "title": "Lines",
+                "type": "array"
+              }
+            },
+            "required": [
+              "since",
+              "mode",
+              "editors",
+              "comments",
+              "lines"
+            ],
+            "title": "CaughtUp",
+            "type": "object"
+          },
+          "CaughtUpLine": {
+            "properties": {
+              "place": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Place"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              }
+            },
+            "required": [
+              "place",
+              "line"
+            ],
+            "title": "CaughtUpLine",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1263,6 +1426,16 @@
           "more": {
             "title": "More",
             "type": "integer"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CaughtUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1272,7 +1445,209 @@
           "answer",
           "places",
           "threads",
-          "more"
+          "more",
+          "catch_up"
+        ],
+        "title": "AskState",
+        "type": "object"
+      },
+      "errors": [
+        "DriveError",
+        "DriveNotFound",
+        "RateLimitExceededError",
+        "FlowNotReady",
+        "NotSupportedYet",
+        "AsksUsedUp"
+      ],
+      "entity": null,
+      "nodeParams": [
+        "node"
+      ],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "ask_catch_up",
+      "kind": "mutation",
+      "publicName": "asks.catchUp",
+      "page": null,
+      "envelope": "data",
+      "method": "POST",
+      "path": "documents/{node}/catch-ups",
+      "pathParams": [
+        "node"
+      ],
+      "query": null,
+      "body": null,
+      "output": {
+        "$defs": {
+          "CaughtUp": {
+            "properties": {
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Since"
+              },
+              "mode": {
+                "enum": [
+                  "changes",
+                  "first",
+                  "stale"
+                ],
+                "title": "Mode",
+                "type": "string"
+              },
+              "editors": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Editors",
+                "type": "array"
+              },
+              "comments": {
+                "title": "Comments",
+                "type": "integer"
+              },
+              "lines": {
+                "items": {
+                  "$ref": "#/$defs/CaughtUpLine"
+                },
+                "title": "Lines",
+                "type": "array"
+              }
+            },
+            "required": [
+              "since",
+              "mode",
+              "editors",
+              "comments",
+              "lines"
+            ],
+            "title": "CaughtUp",
+            "type": "object"
+          },
+          "CaughtUpLine": {
+            "properties": {
+              "place": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Place"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              }
+            },
+            "required": [
+              "place",
+              "line"
+            ],
+            "title": "CaughtUpLine",
+            "type": "object"
+          },
+          "SummedThread": {
+            "properties": {
+              "thread": {
+                "title": "Thread",
+                "type": "string"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              },
+              "waiting": {
+                "title": "Waiting",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "thread",
+              "line",
+              "waiting"
+            ],
+            "title": "SummedThread",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "session": {
+            "title": "Session",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "working",
+              "answered",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/$defs/SummedThread"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CaughtUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "session",
+          "status",
+          "question",
+          "answer",
+          "places",
+          "threads",
+          "more",
+          "catch_up"
         ],
         "title": "AskState",
         "type": "object"
@@ -1307,6 +1682,82 @@
       "body": null,
       "output": {
         "$defs": {
+          "CaughtUp": {
+            "properties": {
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Since"
+              },
+              "mode": {
+                "enum": [
+                  "changes",
+                  "first",
+                  "stale"
+                ],
+                "title": "Mode",
+                "type": "string"
+              },
+              "editors": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Editors",
+                "type": "array"
+              },
+              "comments": {
+                "title": "Comments",
+                "type": "integer"
+              },
+              "lines": {
+                "items": {
+                  "$ref": "#/$defs/CaughtUpLine"
+                },
+                "title": "Lines",
+                "type": "array"
+              }
+            },
+            "required": [
+              "since",
+              "mode",
+              "editors",
+              "comments",
+              "lines"
+            ],
+            "title": "CaughtUp",
+            "type": "object"
+          },
+          "CaughtUpLine": {
+            "properties": {
+              "place": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Place"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              }
+            },
+            "required": [
+              "place",
+              "line"
+            ],
+            "title": "CaughtUpLine",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1377,6 +1828,16 @@
           "more": {
             "title": "More",
             "type": "integer"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CaughtUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1386,7 +1847,8 @@
           "answer",
           "places",
           "threads",
-          "more"
+          "more",
+          "catch_up"
         ],
         "title": "AskState",
         "type": "object"
@@ -1427,6 +1889,82 @@
       },
       "output": {
         "$defs": {
+          "CaughtUp": {
+            "properties": {
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Since"
+              },
+              "mode": {
+                "enum": [
+                  "changes",
+                  "first",
+                  "stale"
+                ],
+                "title": "Mode",
+                "type": "string"
+              },
+              "editors": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Editors",
+                "type": "array"
+              },
+              "comments": {
+                "title": "Comments",
+                "type": "integer"
+              },
+              "lines": {
+                "items": {
+                  "$ref": "#/$defs/CaughtUpLine"
+                },
+                "title": "Lines",
+                "type": "array"
+              }
+            },
+            "required": [
+              "since",
+              "mode",
+              "editors",
+              "comments",
+              "lines"
+            ],
+            "title": "CaughtUp",
+            "type": "object"
+          },
+          "CaughtUpLine": {
+            "properties": {
+              "place": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Place"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              }
+            },
+            "required": [
+              "place",
+              "line"
+            ],
+            "title": "CaughtUpLine",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1497,6 +2035,16 @@
           "more": {
             "title": "More",
             "type": "integer"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CaughtUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1506,7 +2054,8 @@
           "answer",
           "places",
           "threads",
-          "more"
+          "more",
+          "catch_up"
         ],
         "title": "AskState",
         "type": "object"
@@ -1539,6 +2088,82 @@
       "body": null,
       "output": {
         "$defs": {
+          "CaughtUp": {
+            "properties": {
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Since"
+              },
+              "mode": {
+                "enum": [
+                  "changes",
+                  "first",
+                  "stale"
+                ],
+                "title": "Mode",
+                "type": "string"
+              },
+              "editors": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Editors",
+                "type": "array"
+              },
+              "comments": {
+                "title": "Comments",
+                "type": "integer"
+              },
+              "lines": {
+                "items": {
+                  "$ref": "#/$defs/CaughtUpLine"
+                },
+                "title": "Lines",
+                "type": "array"
+              }
+            },
+            "required": [
+              "since",
+              "mode",
+              "editors",
+              "comments",
+              "lines"
+            ],
+            "title": "CaughtUp",
+            "type": "object"
+          },
+          "CaughtUpLine": {
+            "properties": {
+              "place": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Place"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              }
+            },
+            "required": [
+              "place",
+              "line"
+            ],
+            "title": "CaughtUpLine",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1609,6 +2234,16 @@
           "more": {
             "title": "More",
             "type": "integer"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CaughtUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1618,7 +2253,8 @@
           "answer",
           "places",
           "threads",
-          "more"
+          "more",
+          "catch_up"
         ],
         "title": "AskState",
         "type": "object"

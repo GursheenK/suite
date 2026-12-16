@@ -16,7 +16,7 @@ from suite import drive
 from suite.composition.http import Route, refuse, skill_guide
 from suite.content import log
 from suite.content.conversions import ConversionStatus, conversion_status
-from suite.writer import ask, summary
+from suite.writer import ask, catch_up, summary
 from suite.writer import content as writer_content
 from suite.writer.api.docs import OldBody, VersionConversion, convert_version, old_body
 from suite.writer.content import markdown as markdown_body
@@ -188,6 +188,14 @@ def ask_sum_up(node: str) -> ask.AskState:
     return summary.sum_up(node)
 
 
+@frappe.whitelist(methods=["POST"])
+@write_limit
+@refusing
+def ask_catch_up(node: str) -> ask.AskState:
+    """Ask Flow what others changed in a document since the person last looked."""
+    return catch_up.catch_up(node)
+
+
 @frappe.whitelist(methods=["GET"])
 @read_limit
 @refusing
@@ -306,6 +314,15 @@ ROUTES = (
         errors=ASK_ERRORS,
         kind="mutation",
         public_name="asks.sumUp",
+    ),
+    Route(
+        "POST",
+        "documents/{node}/catch-ups",
+        "ask_catch_up",
+        output=ask.AskState,
+        errors=ASK_ERRORS,
+        kind="mutation",
+        public_name="asks.catchUp",
     ),
     Route(
         "GET",

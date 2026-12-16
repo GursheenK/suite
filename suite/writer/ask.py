@@ -1,6 +1,6 @@
 """Ask Flow about the open Writer document, as the person asking, and answer the state the page polls.
 
-Each Suite agent on Flow, Ask and Sum up the comments, starts, stops and answers its state here.
+Each Suite agent on Flow, Ask, Sum up the comments and Catch me up, starts, stops and answers its state here.
 
 People stay Website Users with no Flow permissions. Suite checks the document, and Flow runs the tools
 as the session's owner. They can't read the session themselves, so its state is answered here, to its
@@ -23,7 +23,8 @@ from suite.writer.drive import markdown_export
 
 AGENT = "suite/Ask this doc"
 SUM_UP = "suite/Sum up the comments"
-AGENTS = (AGENT, SUM_UP)
+CATCH_UP = "suite/Catch me up"
+AGENTS = (AGENT, SUM_UP, CATCH_UP)
 NODE = "Drive Node"
 ASKS_AN_HOUR = 20
 HOUR = 60 * 60
@@ -61,6 +62,19 @@ class SummedThread(TypedDict):
     waiting: bool
 
 
+class CaughtUpLine(TypedDict):
+    place: str | None
+    line: str
+
+
+class CaughtUp(TypedDict):
+    since: str | None
+    mode: Literal["changes", "first", "stale"]
+    editors: list[str]
+    comments: int
+    lines: list[CaughtUpLine]
+
+
 class AskState(TypedDict):
     session: str
     status: Literal["working", "answered", "failed"]
@@ -69,6 +83,7 @@ class AskState(TypedDict):
     places: list[str]
     threads: list[SummedThread]
     more: int
+    catch_up: CaughtUp | None
 
 
 def ready(agent: str = AGENT) -> bool:
@@ -132,6 +147,7 @@ def state(session: str) -> AskState:
         "places": shown.get("places", []),
         "threads": shown.get("threads", []),
         "more": shown.get("more", 0),
+        "catch_up": shown.get("catch_up"),
     }
 
 
@@ -142,11 +158,16 @@ def read(session: str) -> str:
 
 def show(session: str, answer: str, places: list[str]) -> dict:
     """Keep a session's answer for its page, with only the places that are headings of its document."""
-    headings = {found.casefold(): found for found in HEADING.findall(read(session))}
+    found = headings(read(session))
     wanted = (place.strip().casefold() for place in places)
-    kept = list(dict.fromkeys(headings[key] for key in wanted if key in headings))
+    kept = list(dict.fromkeys(found[key] for key in wanted if key in found))
     keep(session, {"answer": answer, "places": kept})
     return {"shown": True, "places": kept}
+
+
+def headings(text: str) -> dict[str, str]:
+    """Answer a Markdown text's headings, keyed the way a written one is matched."""
+    return {found.casefold(): found for found in HEADING.findall(text)}
 
 
 def keep(session: str, shown: dict) -> None:

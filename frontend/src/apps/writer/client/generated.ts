@@ -292,6 +292,16 @@ const operationFlowStatus: QueryRef<FlowStatusInput, FlowStatusOutput, FlowStatu
   loadValidators: async () => (await import('./validators')).operationFlowStatus,
 }
 
+export type AskStartOutputCaughtUp = {
+  since: string | null
+  mode: 'changes' | 'first' | 'stale'
+  editors: Array<string>
+  comments: number
+  lines: Array<AskStartOutputCaughtUpLine>
+}
+
+export type AskStartOutputCaughtUpLine = { place: string | null; line: string }
+
 export type AskStartOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskStartInput = { question: string; node: string }
@@ -304,6 +314,7 @@ export type AskStartOutput = {
   places: Array<string>
   threads: Array<AskStartOutputSummedThread>
   more: number
+  catch_up: AskStartOutputCaughtUp | null
 }
 
 export type AskStartError =
@@ -336,6 +347,16 @@ const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartErro
   loadValidators: async () => (await import('./validators')).operationAskStart,
 }
 
+export type AskSumUpOutputCaughtUp = {
+  since: string | null
+  mode: 'changes' | 'first' | 'stale'
+  editors: Array<string>
+  comments: number
+  lines: Array<AskSumUpOutputCaughtUpLine>
+}
+
+export type AskSumUpOutputCaughtUpLine = { place: string | null; line: string }
+
 export type AskSumUpOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskSumUpInput = { node: string }
@@ -348,6 +369,7 @@ export type AskSumUpOutput = {
   places: Array<string>
   threads: Array<AskSumUpOutputSummedThread>
   more: number
+  catch_up: AskSumUpOutputCaughtUp | null
 }
 
 export type AskSumUpError =
@@ -380,6 +402,71 @@ const operationAskSumUp: MutationRef<AskSumUpInput, AskSumUpOutput, AskSumUpErro
   loadValidators: async () => (await import('./validators')).operationAskSumUp,
 }
 
+export type AskCatchUpOutputCaughtUp = {
+  since: string | null
+  mode: 'changes' | 'first' | 'stale'
+  editors: Array<string>
+  comments: number
+  lines: Array<AskCatchUpOutputCaughtUpLine>
+}
+
+export type AskCatchUpOutputCaughtUpLine = { place: string | null; line: string }
+
+export type AskCatchUpOutputSummedThread = { thread: string; line: string; waiting: boolean }
+
+export type AskCatchUpInput = { node: string }
+
+export type AskCatchUpOutput = {
+  session: string
+  status: 'working' | 'answered' | 'failed'
+  question: string
+  answer: string | null
+  places: Array<string>
+  threads: Array<AskCatchUpOutputSummedThread>
+  more: number
+  catch_up: AskCatchUpOutputCaughtUp | null
+}
+
+export type AskCatchUpError =
+  | 'DriveError'
+  | 'DriveNotFound'
+  | 'RateLimitExceededError'
+  | 'FlowNotReady'
+  | 'NotSupportedYet'
+  | 'AsksUsedUp'
+
+const operationAskCatchUp: MutationRef<AskCatchUpInput, AskCatchUpOutput, AskCatchUpError> = {
+  id: 'ask_catch_up',
+  owner: 'writer',
+  kind: 'mutation',
+  publicName: 'asks.catchUp',
+  method: 'POST',
+  path: 'documents/{node}/catch-ups',
+  prefix: '/api/suite/writer/',
+  pathParams: ['node'],
+  nodeParams: ['node'],
+  entity: null,
+  errors: [
+    'DriveError',
+    'DriveNotFound',
+    'RateLimitExceededError',
+    'FlowNotReady',
+    'NotSupportedYet',
+    'AsksUsedUp',
+  ],
+  loadValidators: async () => (await import('./validators')).operationAskCatchUp,
+}
+
+export type AskStateOutputCaughtUp = {
+  since: string | null
+  mode: 'changes' | 'first' | 'stale'
+  editors: Array<string>
+  comments: number
+  lines: Array<AskStateOutputCaughtUpLine>
+}
+
+export type AskStateOutputCaughtUpLine = { place: string | null; line: string }
+
 export type AskStateOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskStateInput = { session: string }
@@ -392,6 +479,7 @@ export type AskStateOutput = {
   places: Array<string>
   threads: Array<AskStateOutputSummedThread>
   more: number
+  catch_up: AskStateOutputCaughtUp | null
 }
 
 export type AskStateError = 'DriveNotFound' | 'RateLimitExceededError'
@@ -411,6 +499,16 @@ const operationAskState: QueryRef<AskStateInput, AskStateOutput, AskStateError> 
   loadValidators: async () => (await import('./validators')).operationAskState,
 }
 
+export type AskFollowUpOutputCaughtUp = {
+  since: string | null
+  mode: 'changes' | 'first' | 'stale'
+  editors: Array<string>
+  comments: number
+  lines: Array<AskFollowUpOutputCaughtUpLine>
+}
+
+export type AskFollowUpOutputCaughtUpLine = { place: string | null; line: string }
+
 export type AskFollowUpOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskFollowUpInput = { question: string; session: string }
@@ -423,6 +521,7 @@ export type AskFollowUpOutput = {
   places: Array<string>
   threads: Array<AskFollowUpOutputSummedThread>
   more: number
+  catch_up: AskFollowUpOutputCaughtUp | null
 }
 
 export type AskFollowUpError =
@@ -455,6 +554,16 @@ const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, Ask
   loadValidators: async () => (await import('./validators')).operationAskFollowUp,
 }
 
+export type AskStopOutputCaughtUp = {
+  since: string | null
+  mode: 'changes' | 'first' | 'stale'
+  editors: Array<string>
+  comments: number
+  lines: Array<AskStopOutputCaughtUpLine>
+}
+
+export type AskStopOutputCaughtUpLine = { place: string | null; line: string }
+
 export type AskStopOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskStopInput = { session: string }
@@ -467,6 +576,7 @@ export type AskStopOutput = {
   places: Array<string>
   threads: Array<AskStopOutputSummedThread>
   more: number
+  catch_up: AskStopOutputCaughtUp | null
 }
 
 export type AskStopError =
@@ -569,6 +679,7 @@ export const api = {
   asks: {
     create: operationAskStart,
     sumUp: operationAskSumUp,
+    catchUp: operationAskCatchUp,
     get: operationAskState,
     followUp: operationAskFollowUp,
     stop: operationAskStop,

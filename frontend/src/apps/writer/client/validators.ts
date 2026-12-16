@@ -5,6 +5,8 @@ import { assertSchema } from '@/platform/transport/schema'
 import type {
   AgentGuideInput,
   AgentGuideOutput,
+  AskCatchUpInput,
+  AskCatchUpOutput,
   AskFollowUpInput,
   AskFollowUpOutput,
   AskStartInput,
@@ -463,6 +465,27 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
       value,
       {
         $defs: {
+          CaughtUp: {
+            properties: {
+              since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
+              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
+              comments: { title: 'Comments', type: 'integer' },
+              lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
+            },
+            required: ['since', 'mode', 'editors', 'comments', 'lines'],
+            title: 'CaughtUp',
+            type: 'object',
+          },
+          CaughtUpLine: {
+            properties: {
+              place: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Place' },
+              line: { title: 'Line', type: 'string' },
+            },
+            required: ['place', 'line'],
+            title: 'CaughtUpLine',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -482,8 +505,18 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
+          catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
         },
-        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
+        required: [
+          'session',
+          'status',
+          'question',
+          'answer',
+          'places',
+          'threads',
+          'more',
+          'catch_up',
+        ],
         title: 'AskState',
         type: 'object',
       },
@@ -511,6 +544,27 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
       value,
       {
         $defs: {
+          CaughtUp: {
+            properties: {
+              since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
+              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
+              comments: { title: 'Comments', type: 'integer' },
+              lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
+            },
+            required: ['since', 'mode', 'editors', 'comments', 'lines'],
+            title: 'CaughtUp',
+            type: 'object',
+          },
+          CaughtUpLine: {
+            properties: {
+              place: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Place' },
+              line: { title: 'Line', type: 'string' },
+            },
+            required: ['place', 'line'],
+            title: 'CaughtUpLine',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -530,12 +584,101 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
+          catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
         },
-        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
+        required: [
+          'session',
+          'status',
+          'question',
+          'answer',
+          'places',
+          'threads',
+          'more',
+          'catch_up',
+        ],
         title: 'AskState',
         type: 'object',
       },
       'ask_sum_up output',
+    )
+  },
+}
+
+export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> = {
+  validateInput(value: unknown): asserts value is AskCatchUpInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: { node: { type: 'string' } },
+        required: ['node'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'ask_catch_up input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is AskCatchUpOutput {
+    assertSchema(
+      value,
+      {
+        $defs: {
+          CaughtUp: {
+            properties: {
+              since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
+              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
+              comments: { title: 'Comments', type: 'integer' },
+              lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
+            },
+            required: ['since', 'mode', 'editors', 'comments', 'lines'],
+            title: 'CaughtUp',
+            type: 'object',
+          },
+          CaughtUpLine: {
+            properties: {
+              place: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Place' },
+              line: { title: 'Line', type: 'string' },
+            },
+            required: ['place', 'line'],
+            title: 'CaughtUpLine',
+            type: 'object',
+          },
+          SummedThread: {
+            properties: {
+              thread: { title: 'Thread', type: 'string' },
+              line: { title: 'Line', type: 'string' },
+              waiting: { title: 'Waiting', type: 'boolean' },
+            },
+            required: ['thread', 'line', 'waiting'],
+            title: 'SummedThread',
+            type: 'object',
+          },
+        },
+        properties: {
+          session: { title: 'Session', type: 'string' },
+          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          question: { title: 'Question', type: 'string' },
+          answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
+          places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+          threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
+          more: { title: 'More', type: 'integer' },
+          catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
+        },
+        required: [
+          'session',
+          'status',
+          'question',
+          'answer',
+          'places',
+          'threads',
+          'more',
+          'catch_up',
+        ],
+        title: 'AskState',
+        type: 'object',
+      },
+      'ask_catch_up output',
     )
   },
 }
@@ -559,6 +702,27 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
       value,
       {
         $defs: {
+          CaughtUp: {
+            properties: {
+              since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
+              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
+              comments: { title: 'Comments', type: 'integer' },
+              lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
+            },
+            required: ['since', 'mode', 'editors', 'comments', 'lines'],
+            title: 'CaughtUp',
+            type: 'object',
+          },
+          CaughtUpLine: {
+            properties: {
+              place: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Place' },
+              line: { title: 'Line', type: 'string' },
+            },
+            required: ['place', 'line'],
+            title: 'CaughtUpLine',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -578,8 +742,18 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
+          catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
         },
-        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
+        required: [
+          'session',
+          'status',
+          'question',
+          'answer',
+          'places',
+          'threads',
+          'more',
+          'catch_up',
+        ],
         title: 'AskState',
         type: 'object',
       },
@@ -610,6 +784,27 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
       value,
       {
         $defs: {
+          CaughtUp: {
+            properties: {
+              since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
+              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
+              comments: { title: 'Comments', type: 'integer' },
+              lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
+            },
+            required: ['since', 'mode', 'editors', 'comments', 'lines'],
+            title: 'CaughtUp',
+            type: 'object',
+          },
+          CaughtUpLine: {
+            properties: {
+              place: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Place' },
+              line: { title: 'Line', type: 'string' },
+            },
+            required: ['place', 'line'],
+            title: 'CaughtUpLine',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -629,8 +824,18 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
+          catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
         },
-        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
+        required: [
+          'session',
+          'status',
+          'question',
+          'answer',
+          'places',
+          'threads',
+          'more',
+          'catch_up',
+        ],
         title: 'AskState',
         type: 'object',
       },
@@ -658,6 +863,27 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
       value,
       {
         $defs: {
+          CaughtUp: {
+            properties: {
+              since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
+              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
+              comments: { title: 'Comments', type: 'integer' },
+              lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
+            },
+            required: ['since', 'mode', 'editors', 'comments', 'lines'],
+            title: 'CaughtUp',
+            type: 'object',
+          },
+          CaughtUpLine: {
+            properties: {
+              place: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Place' },
+              line: { title: 'Line', type: 'string' },
+            },
+            required: ['place', 'line'],
+            title: 'CaughtUpLine',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -677,8 +903,18 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
+          catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
         },
-        required: ['session', 'status', 'question', 'answer', 'places', 'threads', 'more'],
+        required: [
+          'session',
+          'status',
+          'question',
+          'answer',
+          'places',
+          'threads',
+          'more',
+          'catch_up',
+        ],
         title: 'AskState',
         type: 'object',
       },

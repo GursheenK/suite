@@ -32,7 +32,37 @@
     </p>
     <p v-else-if="thread.stopped.value" class="text-p-sm text-ink-gray-5">{{ __('Stopped.') }}</p>
     <template v-else>
-      <div v-if="hasSummary" class="flex flex-col gap-2">
+      <div v-if="caughtUp" class="flex flex-col gap-2">
+        <p class="px-1.5 text-p-sm text-ink-gray-5">{{ caughtUpNote }}</p>
+        <p v-if="editedBy" class="px-1.5 text-p-sm text-ink-gray-7">{{ editedBy }}</p>
+        <p v-if="onlySmall" class="px-1.5 text-p-sm text-ink-gray-7">
+          {{ __('Only small changes.') }}
+        </p>
+        <ul v-if="caughtUp.lines.length" class="flex flex-col gap-0.5">
+          <li v-for="(caught, index) in caughtUp.lines" :key="index">
+            <button
+              v-if="caught.place"
+              type="button"
+              class="w-full rounded-2 px-1.5 py-1 text-left text-p-sm text-ink-gray-8 hover:bg-surface-gray-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+              @click="goToHeading(caught.place)"
+            >
+              <span class="block text-xs-medium text-ink-gray-5">{{ caught.place }}</span>
+              {{ caught.line }}
+            </button>
+            <p v-else class="px-1.5 py-1 text-p-sm text-ink-gray-8">{{ caught.line }}</p>
+          </li>
+        </ul>
+        <Button
+          v-if="caughtUp.comments"
+          class="self-start"
+          size="sm"
+          variant="ghost"
+          icon-right="lucide-arrow-right"
+          :label="newComments"
+          @click="emit('openComments')"
+        />
+      </div>
+      <div v-else-if="hasSummary" class="flex flex-col gap-2">
         <section v-for="group in summaryGroups" :key="group.label" class="flex flex-col gap-0.5">
           <h3 v-if="group.label" class="px-1.5 text-xs-medium text-ink-gray-5">
             {{ group.label }}
@@ -100,17 +130,59 @@ import { translate as __ } from '@/platform/translation'
 import type { AskThread } from './useAsk'
 
 const props = defineProps<{ thread: AskThread; about: string; editor: Editor | null }>()
-const emit = defineEmits<{ openThread: [thread: string] }>()
+const emit = defineEmits<{ openThread: [thread: string]; openComments: [] }>()
+const RECENT: Intl.DateTimeFormatOptions = { weekday: 'long', hour: 'numeric', minute: '2-digit' }
+const OLDER: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', hour: 'numeric' }
+const DAY_MS = 86_400_000
+const RECENT_DAYS = 6
 
 const draft = ref('')
 const latest = computed(() => props.thread.latest.value)
 const working = computed(() => latest.value?.status === 'working' && !props.thread.stopped.value)
 const answer = computed(() => latest.value?.answer || __('Flow could not answer. Try again.'))
 const canFollowUp = computed(
-  () => !!latest.value?.session && !working.value && !props.thread.isSummary.value,
+  () => !!latest.value?.session && !working.value && props.thread.kind.value === 'ask',
 )
+const caughtUp = computed(() => latest.value?.catch_up ?? null)
+const caughtUpNote = computed(() => {
+  const mode = caughtUp.value?.mode
+  if (mode === 'first') {
+    return __("You haven't opened this doc before. Here is what it says.")
+  }
+
+  if (mode === 'stale') {
+    return __('Your last visit was too long ago to compare. Here is what the doc says now.')
+  }
+
+  const since = sinceLabel(caughtUp.value?.since ?? '')
+  if (!caughtUp.value?.editors.length) {
+    return __('Nothing new from others since {0}', [since])
+  }
+
+  return __('Since {0}', [since])
+})
+const editedBy = computed(() => {
+  const editors = caughtUp.value?.editors ?? []
+  if (caughtUp.value?.mode !== 'changes' || !editors.length) {
+    return ''
+  }
+
+  const names = new Intl.ListFormat(undefined, { type: 'conjunction' }).format(editors)
+  return __('Edited by {0}', [names])
+})
+const onlySmall = computed(() => !!editedBy.value && !caughtUp.value?.lines.length)
+const newComments = computed(() => {
+  const count = caughtUp.value?.comments ?? 0
+  if (count === 1) {
+    return __('1 new comment')
+  }
+
+  return __('{0} new comments', [count])
+})
 const hasSummary = computed(() => !!latest.value?.threads.length)
-const canCopy = computed(() => hasSummary.value || !!latest.value?.answer)
+const canCopy = computed(
+  () => hasSummary.value || !!caughtUp.value?.lines.length || !!latest.value?.answer,
+)
 const summaryGroups = computed(() => {
   const threads = latest.value?.threads ?? []
   return [
@@ -119,13 +191,25 @@ const summaryGroups = computed(() => {
   ].filter((group) => group.threads.length)
 })
 const copied = computed(() => {
-  const lines = latest.value?.threads.map((summed) => `- ${summed.line}`) ?? []
+  const caught = caughtUp.value?.lines.map(copiedLine)
+  const lines = caught ?? latest.value?.threads.map((summed) => `- ${summed.line}`) ?? []
   if (lines.length) {
     return lines.join('\n')
   }
 
   return answer.value
 })
+
+function sinceLabel(stamp: string) {
+  const date = new Date(stamp)
+  const recent = Date.now() - date.getTime() < RECENT_DAYS * DAY_MS
+  return new Intl.DateTimeFormat(undefined, recent ? RECENT : OLDER).format(date)
+}
+
+function copiedLine(caught: { place: string | null; line: string }) {
+  const text = [caught.place, caught.line].filter(Boolean).join(': ')
+  return `- ${text}`
+}
 
 function followUp() {
   const question = draft.value.trim()

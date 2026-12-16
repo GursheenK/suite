@@ -5,6 +5,7 @@ import type { DocumentSession } from '@/apps/drive'
 import { translate as __ } from '@/platform/translation'
 
 export type Asked = OutputOf<typeof api.writer.asks.get>
+export type AskKind = 'ask' | 'summary' | 'catchUp'
 
 interface Thread {
   session: DocumentSession
@@ -12,7 +13,7 @@ interface Thread {
   earlier: ShallowRef<Asked[]>
   refusal: Ref<string | null>
   stopped: Ref<boolean>
-  isSummary: Ref<boolean>
+  kind: Ref<AskKind>
   timer?: ReturnType<typeof setTimeout>
 }
 
@@ -25,7 +26,7 @@ export function useAsk(session: DocumentSession) {
     earlier: shallowRef([]),
     refusal: ref(null),
     stopped: ref(false),
-    isSummary: ref(false),
+    kind: ref('ask'),
   }
   onScopeDispose(() => clearTimeout(thread.timer))
 
@@ -34,9 +35,10 @@ export function useAsk(session: DocumentSession) {
     earlier: thread.earlier,
     refusal: thread.refusal,
     stopped: thread.stopped,
-    isSummary: thread.isSummary,
+    kind: thread.kind,
     ask: (question: string) => void ask(thread, question),
     sumUp: () => void sumUp(thread),
+    catchUp: () => void catchUp(thread),
     followUp: (question: string) => void followUp(thread, question),
     stop: () => void stop(thread),
     close: () => close(thread),
@@ -51,7 +53,7 @@ function options(thread: Thread) {
 
 function ask(thread: Thread, question: string) {
   thread.earlier.value = []
-  thread.isSummary.value = false
+  thread.kind.value = 'ask'
   const node = thread.session.nodeId
   return send(thread, '', question, () =>
     client.mutation(api.writer.asks.create, { node, question }, options(thread)),
@@ -60,10 +62,19 @@ function ask(thread: Thread, question: string) {
 
 function sumUp(thread: Thread) {
   thread.earlier.value = []
-  thread.isSummary.value = true
+  thread.kind.value = 'summary'
   const node = thread.session.nodeId
   return send(thread, '', __('Sum up the comments'), () =>
     client.mutation(api.writer.asks.sumUp, { node }, options(thread)),
+  )
+}
+
+function catchUp(thread: Thread) {
+  thread.earlier.value = []
+  thread.kind.value = 'catchUp'
+  const node = thread.session.nodeId
+  return send(thread, '', __('Catch me up'), () =>
+    client.mutation(api.writer.asks.catchUp, { node }, options(thread)),
   )
 }
 
@@ -100,7 +111,7 @@ function close(thread: Thread) {
   thread.earlier.value = []
   thread.refusal.value = null
   thread.stopped.value = false
-  thread.isSummary.value = false
+  thread.kind.value = 'ask'
 }
 
 async function send(
@@ -120,6 +131,7 @@ async function send(
     places: [],
     threads: [],
     more: 0,
+    catch_up: null,
   }
   try {
     show(thread, await start())

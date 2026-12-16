@@ -65,7 +65,7 @@ import UsersBar from '@/platform/collab/UsersBar.vue'
 import { useHideRail } from '@/platform/rail'
 import { useSession } from '@/platform/session'
 import { translate as __ } from '@/platform/translation'
-import { useRootStore, type PaletteCommandGroup } from '@/stores/root'
+import { useRootStore, type PaletteCommand, type PaletteCommandGroup } from '@/stores/root'
 
 import { frozenBanner, isSafeOnDevice, notUpgradedBanner, upgradingBanner } from './collabMessages'
 import { downloadHTML } from './exports'
@@ -243,6 +243,10 @@ function commentOnDocument() {
   }
 }
 
+function openComments() {
+  panel.value = 'comments'
+}
+
 function openThreadInPanel(name: string | null) {
   openThread.value = name
   if (name) {
@@ -356,17 +360,23 @@ watch(
 )
 const askEditor = computed(() => editorSurface.value?.editor ?? null)
 const hasOpenThreads = computed(() => comments.threads.value.some((open) => !open.resolved))
-const sumUpGroups = computed<PaletteCommandGroup[]>(() => {
-  if (!canAsk.value || !hasOpenThreads.value) {
+const flowGroups = computed<PaletteCommandGroup[]>(() => {
+  if (!canAsk.value) {
     return []
   }
 
-  const label = __('Sum up the comments')
-  return [
-    { commands: [{ id: 'writer-sum-up', label, icon: 'lucide-sparkles', run: thread.sumUp }] },
+  const label = __('Catch me up')
+  const commands: PaletteCommand[] = [
+    { id: 'writer-catch-up', label, icon: 'lucide-sparkles', run: thread.catchUp },
   ]
+  if (hasOpenThreads.value) {
+    const sumUp = __('Sum up the comments')
+    commands.push({ id: 'writer-sum-up', label: sumUp, icon: 'lucide-sparkles', run: thread.sumUp })
+  }
+
+  return [{ commands }]
 })
-const withdrawSumUp = root.registerPaletteGroups('writer-sum-up', sumUpGroups)
+const withdrawFlowGroups = root.registerPaletteGroups('writer-flow', flowGroups)
 
 async function checkFlow() {
   try {
@@ -775,7 +785,7 @@ onBeforeUnmount(() => {
   stopWaiting()
   closeCollab()
   withdrawAsk?.()
-  withdrawSumUp()
+  withdrawFlowGroups()
 })
 </script>
 
@@ -961,6 +971,7 @@ onBeforeUnmount(() => {
         :about="session.title.value"
         :editor="askEditor"
         @open-thread="openThreadInPanel"
+        @open-comments="openComments"
       />
     </div>
   </div>
