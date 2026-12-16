@@ -1202,8 +1202,10 @@
         "type": "object"
       },
       "errors": [
+        "DriveError",
         "DriveNotFound",
-        "RateLimitExceededError"
+        "RateLimitExceededError",
+        "FlowNotReady"
       ],
       "entity": null,
       "nodeParams": [],
