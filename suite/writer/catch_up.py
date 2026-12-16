@@ -58,7 +58,7 @@ def show(session: str, lines: list[str]) -> dict:
     seen = last_visit(node)
     headings = ask.headings(ask.markdown(node))
     shown: list[ask.CaughtUpLine] = []
-    for written in filter(None, (line.strip() for line in lines[:SHOWN])):
+    for written in [line.strip() for line in lines if line.strip()][:SHOWN]:
         place, _colon, rest = written.partition(":")
         heading = headings.get(place.strip().casefold())
         if heading and rest.strip():
