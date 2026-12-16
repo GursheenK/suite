@@ -13,7 +13,6 @@ from frappe import _
 from suite import drive, slides
 from suite.writer import ask
 
-MADE = "Writer Presentation"
 ACTIVE = "Active"
 POINTS = 5
 HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
@@ -28,8 +27,8 @@ def earlier(node: str) -> Earlier | None:
     """Answer the latest presentation the person made from `node` that they can still open."""
     ask.readable(node)
     made = frappe.get_all(
-        MADE,
-        filters={"owner": frappe.session.user, "document": node},
+        ask.MADE,
+        filters={"owner": frappe.session.user, "document": node, "presentation": ["is", "set"]},
         fields=["presentation", "creation"],
         order_by="creation desc",
     )
@@ -65,7 +64,11 @@ def sections(session: str) -> str:
 def show(session: str, points: list[list[str]]) -> dict:
     """Make the session's presentation, once: a title slide, then a slide of points for each top heading."""
     node = ask.owned(session, (ask.PRESENT,))
-    if (presenting(session) or {}).get("node"):
+    try:
+        claim = frappe.get_doc({"doctype": ask.MADE, "session": session, "document": node}).insert(
+            ignore_permissions=True
+        )
+    except frappe.UniqueValidationError:
         return {"made": True}
 
     ask.keep(session, {"answer": None, "presentation": {"step": "making", "node": None}})
@@ -74,10 +77,7 @@ def show(session: str, points: list[list[str]]) -> dict:
     outline = [(heading, written(points, at)) for at, heading in enumerate(headings)]
     user = frappe.session.user
     presentation = slides.create_outline(drive.ensure_personal_root(user), named(title), title, outline)
-    frappe.get_doc({"doctype": MADE, "document": node, "presentation": presentation}).insert(
-        ignore_permissions=True
-    )
-    ask.keep(session, {"answer": None, "presentation": {"step": "ready", "node": presentation}})
+    claim.db_set("presentation", presentation)
     if not ask.watched(session):
         drive.notify_user(user, _("Your presentation {0} is ready").format(title), node=presentation)
 

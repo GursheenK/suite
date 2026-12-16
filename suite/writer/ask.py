@@ -26,6 +26,7 @@ SUM_UP = "suite/Sum up the comments"
 CATCH_UP = "suite/Catch me up"
 PRESENT = "suite/Make a presentation"
 AGENTS = (AGENT, SUM_UP, CATCH_UP, PRESENT)
+MADE = "Writer Presentation"
 NODE = "Drive Node"
 DAY = 24 * 60 * 60
 WATCHED = 5
@@ -119,13 +120,18 @@ def stop(session: str) -> AskState:
 
 def state(session: str) -> AskState:
     """Answer the latest question in the person's own session, and its answer once the run ends."""
-    owned(session)
+    agent = owned_session(session).agent
     frappe.cache.set_value(watched_key(session), True, expires_in_sec=WATCHED)
-    run = latest_run(session)
+    run = latest_run(session, agent)
     shown = frappe.cache.get_value(answer_key(session)) or {}
     answer = shown.get("answer")
     if "answer" not in shown and run.status == "answered":
         answer = run.output
+
+    presentation = shown.get("presentation")
+    made = agent == PRESENT and frappe.db.get_value(MADE, {"session": session}, "presentation")
+    if made:
+        presentation = {"step": "ready", "node": made}
 
     return {
         "session": session,
@@ -136,12 +142,12 @@ def state(session: str) -> AskState:
         "threads": shown.get("threads", []),
         "more": shown.get("more", 0),
         "catch_up": shown.get("catch_up"),
-        "presentation": shown.get("presentation"),
+        "presentation": presentation,
     }
 
 
-def latest_run(session: str) -> frappe._dict:
-    """Answer the session's latest run, its status as the card reads it."""
+def latest_run(session: str, agent: str) -> frappe._dict:
+    """Answer the latest run of a session with `agent`, its status as the card reads it."""
     (run,) = frappe.get_all(
         "Flow Run",
         filters={"session": session},
@@ -150,15 +156,14 @@ def latest_run(session: str) -> frappe._dict:
         limit=1,
     )
     run.status = STATUS.get(run.status, "failed")
-    if run.status == "failed" and capped(session, run.iterations):
+    if run.status == "failed" and capped(agent, run.iterations):
         run.status = "capped"
 
     return run
 
 
-def capped(session: str, iterations: int) -> bool:
-    """Answer whether a session's run used every loop its agent allows."""
-    agent = frappe.db.get_value("Flow Session", session, "agent")
+def capped(agent: str, iterations: int) -> bool:
+    """Answer whether a run used every loop `agent` allows."""
     cap = frappe.db.get_value("Flow Agent", agent, "max_iterations")
     return bool(cap) and iterations >= cap
 
@@ -209,6 +214,11 @@ def readable(node: str) -> None:
 
 def owned(session: str, agents: tuple[str, ...] = AGENTS) -> str:
     """Answer the document the person's own session with one of `agents` is about; anyone else's is not found."""
+    return owned_session(session, agents).node
+
+
+def owned_session(session: str, agents: tuple[str, ...] = AGENTS) -> frappe._dict:
+    """Answer the person's own session with one of `agents`, its document and agent; anyone else's is not found."""
     found = importlib.util.find_spec("frappe.flow") and frappe.db.get_value(
         "Flow Session", session, ["owner", "agent"], as_dict=True
     )
@@ -219,7 +229,7 @@ def owned(session: str, agents: tuple[str, ...] = AGENTS) -> str:
         raise drive.DriveNotFound(_("That question was not found"))
 
     readable(node)
-    return node
+    return frappe._dict(node=node, agent=found.agent)
 
 
 def markdown(node: str) -> str:
