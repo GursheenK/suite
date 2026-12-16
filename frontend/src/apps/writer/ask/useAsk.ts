@@ -21,6 +21,10 @@ interface Thread {
 
 const POLL_MS = 1_500
 
+export function failure() {
+  return __("Flow couldn't finish this.")
+}
+
 export function useAsk(session: DocumentSession) {
   const thread: Thread = {
     session,
@@ -204,7 +208,7 @@ function refuse(thread: Thread, error: unknown) {
     thread.latest.value = { ...asked, status: 'failed' }
   }
 
-  thread.refusal.value = __('Flow could not answer. Try again.')
+  thread.refusal.value = failure()
   if (error instanceof Error && error.message) {
     thread.refusal.value = error.message
   }

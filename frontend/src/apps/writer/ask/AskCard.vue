@@ -58,7 +58,7 @@
     </p>
     <p v-else-if="thread.stopped.value" class="text-p-sm text-ink-gray-5">{{ __('Stopped.') }}</p>
     <p v-else-if="presenting" class="text-p-sm text-ink-gray-8">
-      {{ __('Flow could not make the presentation. Try again.') }}
+      {{ failure() }}
     </p>
     <template v-else-if="latest">
       <div v-if="caughtUp" class="flex flex-col gap-2">
@@ -156,7 +156,7 @@ import { computed, ref } from 'vue'
 import { toast } from '@/platform/feedback'
 import { translate as __ } from '@/platform/translation'
 
-import type { AskThread } from './useAsk'
+import { failure, type AskThread } from './useAsk'
 
 const props = defineProps<{ thread: AskThread; about: string; editor: Editor | null }>()
 const emit = defineEmits<{ openThread: [thread: string]; openComments: [] }>()
@@ -194,7 +194,7 @@ const steps = computed(() =>
   ),
 )
 const working = computed(() => latest.value?.status === 'working' && !props.thread.stopped.value)
-const answer = computed(() => latest.value?.answer || __('Flow could not answer. Try again.'))
+const answer = computed(() => latest.value?.answer || failure())
 const canFollowUp = computed(
   () => !!latest.value?.session && !working.value && props.thread.kind.value === 'ask',
 )
