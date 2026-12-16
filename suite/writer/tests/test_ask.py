@@ -247,6 +247,17 @@ class TestAskAsThePerson(CheckpointCase):
         with self.assertRaises(ask.FlowNotReady):
             ask.ask(self.node, "Who pays?")
 
+    def test_a_failing_flow_server_fails_the_ask_with_an_error_the_page_has_no_words_for(self):
+        from frappe.flow.daemon.client import DaemonError
+
+        self.enterContext(
+            patch.object(self.daemon, "create_session", side_effect=DaemonError(500, "provider key missing"))
+        )
+        with self.assertRaises(Exception) as failed:
+            call_route(lambda node: routes.ask_start(node, "Who pays?"), self.node)
+
+        self.assertNotIsInstance(failed.exception, routes.ASK_ERRORS)
+
     def test_an_agent_given_a_role_the_person_lacks_is_hidden_from_them(self):
         from frappe.api import v1
 

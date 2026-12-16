@@ -106,10 +106,12 @@ def stop(session: str) -> None:
 
 @contextmanager
 def reached() -> Iterator[None]:
-    """Refuse as not ready while Flow's server is down, or while Flow refuses the person its agent or model."""
+    """Refuse as not ready while Flow's server is down or Flow refuses the person, and fail without Flow's words otherwise."""
     try:
         yield
     except FlowServerDown as down:
         raise ask.FlowNotReady(_("Flow is not running. Try again in a minute.")) from down
     except frappe.PermissionError as refused:
         raise ask.FlowNotReady(_("Flow is not set up on this site")) from refused
+    except frappe.ValidationError as failed:
+        raise RuntimeError("Flow failed the ask") from failed
