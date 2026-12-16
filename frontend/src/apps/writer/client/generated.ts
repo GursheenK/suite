@@ -303,7 +303,12 @@ export type AskStartOutput = {
 }
 
 export type AskStartError =
-  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'AsksUsedUp'
+  | 'DriveError'
+  | 'DriveNotFound'
+  | 'RateLimitExceededError'
+  | 'FlowNotReady'
+  | 'NotSupportedYet'
+  | 'AsksUsedUp'
 
 const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartError> = {
   id: 'ask_start',
@@ -316,7 +321,14 @@ const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartErro
   pathParams: ['node'],
   nodeParams: ['node'],
   entity: null,
-  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady', 'AsksUsedUp'],
+  errors: [
+    'DriveError',
+    'DriveNotFound',
+    'RateLimitExceededError',
+    'FlowNotReady',
+    'NotSupportedYet',
+    'AsksUsedUp',
+  ],
   loadValidators: async () => (await import('./validators')).operationAskStart,
 }
 
@@ -358,7 +370,12 @@ export type AskFollowUpOutput = {
 }
 
 export type AskFollowUpError =
-  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'AsksUsedUp'
+  | 'DriveError'
+  | 'DriveNotFound'
+  | 'RateLimitExceededError'
+  | 'FlowNotReady'
+  | 'NotSupportedYet'
+  | 'AsksUsedUp'
 
 const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, AskFollowUpError> = {
   id: 'ask_follow_up',
@@ -371,7 +388,14 @@ const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, Ask
   pathParams: ['session'],
   nodeParams: [],
   entity: null,
-  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady', 'AsksUsedUp'],
+  errors: [
+    'DriveError',
+    'DriveNotFound',
+    'RateLimitExceededError',
+    'FlowNotReady',
+    'NotSupportedYet',
+    'AsksUsedUp',
+  ],
   loadValidators: async () => (await import('./validators')).operationAskFollowUp,
 }
 

@@ -304,7 +304,7 @@ measuring again for a minute; a successful one does not.
 Writer adapts Flow, the agent runtime Frappe ships as `frappe.flow`, behind its own UI. `suite/writer/flow.py`
 is the only module that imports `frappe.flow`. The `flow_agents` hook points to it, and `suite.writer.ask`
 loads it only once Flow is ready, so Suite runs on a Frappe without Flow. People stay Website Users:
-Suite checks the document, steers the session as the system, and answers its state to its owner.
+Suite checks the document and answers a session's state to its owner.
 
 1. Introduce a seam only when behavior genuinely varies or a remote/external dependency requires one.
 2. A proposed seam SHOULD have at least two justified adapters.

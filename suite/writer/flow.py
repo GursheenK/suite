@@ -3,14 +3,11 @@
 Only the `flow_agents` hook and `suite.writer.ask` load this, so Suite works with no Flow.
 """
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Annotated
 
 import frappe
 from frappe import _
 from frappe.flow import Agent, ToolContext, tool
-from frappe.flow.lib.session import FlowServerDown, new_session
 
 from suite.writer import ask
 
@@ -67,37 +64,6 @@ def agents() -> list[Agent]:
     ]
 
 
-def start(node: str, question: str, title: str) -> str:
-    """Start a session on `question` about `node`, owned by the person asking, and answer its name."""
-    person = frappe.session.user
-    with as_system():
-        session = new_session(ask.AGENT, title=title, approval_mode="Auto")
-        frappe.db.set_value("Flow Session", session.name, "owner", person, update_modified=False)
-        if not frappe.flags.in_test:
-            frappe.db.commit()
-
-        session.reload()
-        session.chat(question, reference_doctype=ask.NODE, reference_name=node)
-
-    return session.name
-
-
-def send(session: str, node: str, question: str) -> None:
-    """Ask `question` in a session the person owns."""
-    with as_system():
-        frappe.get_doc("Flow Session", session).chat(
-            question, reference_doctype=ask.NODE, reference_name=node
-        )
-
-
-@contextmanager
-def as_system() -> Iterator[None]:
-    """Steer Flow as Administrator, since the person holds no Flow permissions, then act as them again."""
-    person = frappe.session.user
-    frappe.set_user("Administrator")
-    try:
-        yield
-    except FlowServerDown as down:
-        raise ask.FlowNotReady(_("Flow is not running. Try again in a minute.")) from down
-    finally:
-        frappe.set_user(person)
+def start(node: str, question: str, session: str | None = None) -> str:
+    """Ask `question` about `node` as the person, in their `session` or a new one, and answer its name."""
+    raise ask.NotSupportedYet(_("Flow can't run a session for a Website User yet"))

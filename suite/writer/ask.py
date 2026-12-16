@@ -1,10 +1,9 @@
 """Ask Flow about the open Writer document, as the person asking, and answer the state the page polls.
 
-People stay Website Users with no Flow permissions. So Suite checks the document, then starts and steers
-the Flow session as the system, owned by the person, and Flow runs the tools as them. They can't read the
-session themselves, so its state is answered here, to its owner only. Someone else's session, or one on a
-document the person can no longer read, is not found. Each question, a follow-up too, takes one of the
-person's 20 an hour before Flow starts.
+People stay Website Users with no Flow permissions. Suite checks the document, and Flow runs the tools
+as the session's owner. They can't read the session themselves, so its state is answered here, to its
+owner only. Someone else's session, or one on a document the person can no longer read, is not found.
+Each question, a follow-up too, takes one of the person's 20 an hour before Flow starts.
 """
 
 import importlib
@@ -26,7 +25,6 @@ ASKS_AN_HOUR = 20
 HOUR = 60 * 60
 DAY = 24 * HOUR
 QUESTION_MAX = 2000
-TITLE_MAX = 140
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
 STATUS: dict[str, Literal["working", "answered"]] = {"Running": "working", "Completed": "answered"}
 
@@ -35,6 +33,12 @@ class FlowNotReady(frappe.ValidationError):
     """Flow isn't set up on this site, or its server is down."""
 
     http_status_code = 503
+
+
+class NotSupportedYet(frappe.ValidationError):
+    """Flow can't yet run a session for a person who holds no Flow permissions."""
+
+    http_status_code = 501
 
 
 class AsksUsedUp(frappe.ValidationError):
@@ -71,7 +75,7 @@ def ask(node: str, question: str) -> AskState:
     readable(node)
     flow = runtime()
     take_one()
-    return state(flow.start(node, question, question[:TITLE_MAX]))
+    return state(flow.start(node, question))
 
 
 def follow_up(session: str, question: str) -> AskState:
@@ -81,7 +85,7 @@ def follow_up(session: str, question: str) -> AskState:
     flow = runtime()
     take_one()
     frappe.cache.delete_value(answer_key(session))
-    flow.send(session, node, question)
+    flow.start(node, question, session)
     return state(session)
 
 

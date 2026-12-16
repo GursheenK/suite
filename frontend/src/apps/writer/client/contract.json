@@ -1130,6 +1130,7 @@
         "DriveNotFound",
         "RateLimitExceededError",
         "FlowNotReady",
+        "NotSupportedYet",
         "AsksUsedUp"
       ],
       "entity": null,
@@ -1287,6 +1288,7 @@
         "DriveNotFound",
         "RateLimitExceededError",
         "FlowNotReady",
+        "NotSupportedYet",
         "AsksUsedUp"
       ],
       "entity": null,
