@@ -241,7 +241,11 @@ def on_purge(docname: str) -> None:
     HTML, and the comment blob would all outlive the §8.8 purge that was meant
     to remove them.
     """
-    frappe.db.delete("Writer Presentation", {"document": frappe.db.get_value(DOCTYPE, docname, NODE_FIELD)})
+    if frappe.db.table_exists("Writer Presentation"):
+        frappe.db.delete(
+            "Writer Presentation", {"document": frappe.db.get_value(DOCTYPE, docname, NODE_FIELD)}
+        )
+
     frappe.delete_doc(
         DOCTYPE,
         docname,
