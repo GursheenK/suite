@@ -6,7 +6,6 @@ answers its state here.
 People stay Website Users with no Flow permissions. Suite checks the document, and Flow runs the tools
 as the session's owner. They can't read the session themselves, so its state is answered here, to its
 owner only. Someone else's session, or one on a document the person can no longer read, is not found.
-Each question, a follow-up too, takes one of the person's 20 an hour before Flow starts.
 """
 
 import importlib
@@ -28,9 +27,7 @@ CATCH_UP = "suite/Catch me up"
 PRESENT = "suite/Make a presentation"
 AGENTS = (AGENT, SUM_UP, CATCH_UP, PRESENT)
 NODE = "Drive Node"
-ASKS_AN_HOUR = 20
-HOUR = 60 * 60
-DAY = 24 * HOUR
+DAY = 24 * 60 * 60
 WATCHED = 5
 QUESTION_MAX = 2000
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
@@ -47,16 +44,6 @@ class NotSupportedYet(frappe.ValidationError):
     """Flow can't yet run a session for a person who holds no Flow permissions."""
 
     http_status_code = 501
-
-
-class AsksUsedUp(frappe.ValidationError):
-    """The person asked as often as an hour allows; asking works again after `retry_ms`."""
-
-    http_status_code = 429
-
-    def __init__(self, *args: object, retry_ms: int | None = None) -> None:
-        super().__init__(*args)
-        self.retry_ms = retry_ms
 
 
 class SummedThread(TypedDict):
@@ -110,7 +97,6 @@ def ask(node: str, question: str) -> AskState:
     question = asked(question)
     readable(node)
     flow = runtime()
-    take_one()
     return state(flow.start(AGENT, node, question))
 
 
@@ -119,7 +105,6 @@ def follow_up(session: str, question: str) -> AskState:
     question = asked(question)
     node = owned(session, (AGENT,))
     flow = runtime()
-    take_one()
     frappe.cache.delete_value(answer_key(session))
     flow.start(AGENT, node, question, session)
     return state(session)
@@ -233,25 +218,6 @@ def runtime(agent: str = AGENT) -> ModuleType:
         raise FlowNotReady(_("Flow is not set up on this site"))
 
     return importlib.import_module("suite.writer.flow")
-
-
-def take_one() -> None:
-    """Take one of the person's asks this hour, before Flow starts, or refuse once they have had them all."""
-    key = frappe.cache.make_key(asks_key(frappe.session.user))
-    taken = frappe.cache.incr(key)
-    if frappe.cache.ttl(key) < 0:
-        frappe.cache.expire(key, HOUR)
-
-    if taken > ASKS_AN_HOUR:
-        raise AsksUsedUp(
-            _("You asked Flow {0} times this hour. Ask again later.").format(ASKS_AN_HOUR),
-            retry_ms=max(frappe.cache.ttl(key), 1) * 1000,
-        )
-
-
-def asks_key(user: str) -> str:
-    """Name the cache key that counts a person's asks this hour."""
-    return f"suite:writer:asks:{user}"
 
 
 def answer_key(session: str) -> str:

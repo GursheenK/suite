@@ -321,12 +321,7 @@ export type AskStartOutput = {
 }
 
 export type AskStartError =
-  | 'DriveError'
-  | 'DriveNotFound'
-  | 'RateLimitExceededError'
-  | 'FlowNotReady'
-  | 'NotSupportedYet'
-  | 'AsksUsedUp'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
 
 const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartError> = {
   id: 'ask_start',
@@ -345,7 +340,6 @@ const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartErro
     'RateLimitExceededError',
     'FlowNotReady',
     'NotSupportedYet',
-    'AsksUsedUp',
   ],
   loadValidators: async () => (await import('./validators')).operationAskStart,
 }
@@ -379,12 +373,7 @@ export type AskSumUpOutput = {
 }
 
 export type AskSumUpError =
-  | 'DriveError'
-  | 'DriveNotFound'
-  | 'RateLimitExceededError'
-  | 'FlowNotReady'
-  | 'NotSupportedYet'
-  | 'AsksUsedUp'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
 
 const operationAskSumUp: MutationRef<AskSumUpInput, AskSumUpOutput, AskSumUpError> = {
   id: 'ask_sum_up',
@@ -403,7 +392,6 @@ const operationAskSumUp: MutationRef<AskSumUpInput, AskSumUpOutput, AskSumUpErro
     'RateLimitExceededError',
     'FlowNotReady',
     'NotSupportedYet',
-    'AsksUsedUp',
   ],
   loadValidators: async () => (await import('./validators')).operationAskSumUp,
 }
@@ -440,12 +428,7 @@ export type AskCatchUpOutput = {
 }
 
 export type AskCatchUpError =
-  | 'DriveError'
-  | 'DriveNotFound'
-  | 'RateLimitExceededError'
-  | 'FlowNotReady'
-  | 'NotSupportedYet'
-  | 'AsksUsedUp'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
 
 const operationAskCatchUp: MutationRef<AskCatchUpInput, AskCatchUpOutput, AskCatchUpError> = {
   id: 'ask_catch_up',
@@ -464,7 +447,6 @@ const operationAskCatchUp: MutationRef<AskCatchUpInput, AskCatchUpOutput, AskCat
     'RateLimitExceededError',
     'FlowNotReady',
     'NotSupportedYet',
-    'AsksUsedUp',
   ],
   loadValidators: async () => (await import('./validators')).operationAskCatchUp,
 }
@@ -528,12 +510,7 @@ export type PresentationMakeOutput = {
 }
 
 export type PresentationMakeError =
-  | 'DriveError'
-  | 'DriveNotFound'
-  | 'RateLimitExceededError'
-  | 'FlowNotReady'
-  | 'NotSupportedYet'
-  | 'AsksUsedUp'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
 
 const operationPresentationMake: MutationRef<
   PresentationMakeInput,
@@ -556,7 +533,6 @@ const operationPresentationMake: MutationRef<
     'RateLimitExceededError',
     'FlowNotReady',
     'NotSupportedYet',
-    'AsksUsedUp',
   ],
   loadValidators: async () => (await import('./validators')).operationPresentationMake,
 }
@@ -638,12 +614,7 @@ export type AskFollowUpOutput = {
 }
 
 export type AskFollowUpError =
-  | 'DriveError'
-  | 'DriveNotFound'
-  | 'RateLimitExceededError'
-  | 'FlowNotReady'
-  | 'NotSupportedYet'
-  | 'AsksUsedUp'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
 
 const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, AskFollowUpError> = {
   id: 'ask_follow_up',
@@ -662,7 +633,6 @@ const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, Ask
     'RateLimitExceededError',
     'FlowNotReady',
     'NotSupportedYet',
-    'AsksUsedUp',
   ],
   loadValidators: async () => (await import('./validators')).operationAskFollowUp,
 }

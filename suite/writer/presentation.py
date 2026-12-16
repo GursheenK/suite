@@ -49,7 +49,6 @@ def make(node: str) -> ask.AskState:
     """Start Flow making a presentation from `node`, which the person must be able to read."""
     ask.readable(node)
     flow = ask.runtime(ask.PRESENT)
-    ask.take_one()
     return ask.state(flow.start(ask.PRESENT, node, _("Make a presentation")))
 
 

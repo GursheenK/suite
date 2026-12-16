@@ -118,7 +118,7 @@ def document_settings(name: str, data: str) -> None:
 
 
 WRITE_REFUSALS = (markdown_body.MarkdownRefused, markdown_body.WriteRefused, markdown_body.WriteBusy)
-ASK_REFUSALS = (ask.FlowNotReady, ask.NotSupportedYet, ask.AsksUsedUp)
+ASK_REFUSALS = (ask.FlowNotReady, ask.NotSupportedYet)
 
 Given = str | int | float | bool | list | dict | None
 MODES: tuple[Literal["replace", "append"], ...] = ("replace", "append")

@@ -35,7 +35,6 @@ def catch_up(node: str) -> ask.AskState:
     ask.readable(node)
     drive.check_history_reader(node)
     flow = ask.runtime(ask.CATCH_UP)
-    ask.take_one()
     return ask.state(flow.start(ask.CATCH_UP, node, _("Catch me up")))
 
 

@@ -20,7 +20,6 @@ def sum_up(node: str) -> ask.AskState:
     """Start Flow summing up the open comments on `node`, which the person must be able to read."""
     ask.readable(node)
     flow = ask.runtime(ask.SUM_UP)
-    ask.take_one()
     return ask.state(flow.start(ask.SUM_UP, node, _("Sum up the comments")))
 
 

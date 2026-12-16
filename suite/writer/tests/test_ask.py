@@ -33,10 +33,6 @@ class TestAsk(CheckpointCase):
             patched.start()
             self.addCleanup(patched.stop)
 
-        for person in (WRITER, OUTSIDER):
-            frappe.cache.delete_value(ask.asks_key(person))
-            self.addCleanup(frappe.cache.delete_value, ask.asks_key(person))
-
     def start(self, agent: str, node: str, question: str, session: str | None = None) -> str:
         if session:
             self.sent.append(question)
@@ -90,22 +86,12 @@ class TestAsk(CheckpointCase):
 
         self.assertEqual((self.sent, self.stopped), ([], []))
 
-    def test_an_unreadable_doc_starts_nothing_and_the_21st_ask_waits(self):
+    def test_an_unreadable_doc_starts_nothing(self):
         frappe.set_user(OUTSIDER)
         with self.assertRaises(drive.DriveNotFound):
             ask.ask(self.node, "What does it cost?")
 
         self.assertEqual(self.started, [])
-
-        frappe.set_user(WRITER)
-        for count in range(20):
-            ask.ask(self.node, f"Question {count}")
-
-        with self.assertRaises(ask.AsksUsedUp) as used_up:
-            ask.ask(self.node, "One more")
-
-        self.assertEqual(len(self.started), 20)
-        self.assertTrue(0 < used_up.exception.retry_ms <= 60 * 60 * 1000)
 
     def test_a_summary_lines_every_open_thread_the_askers_first_and_shows_seven(self):
         threads: list[dict] = []

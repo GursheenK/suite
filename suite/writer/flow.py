@@ -134,24 +134,28 @@ WRITER_AGENTS = (
         "Answers a question about the Writer document the person has open.",
         ASK_INSTRUCTIONS,
         [read_open_document, show_answer],
+        6,
     ),
     (
         "Sum up the comments",
         "Sums up the open comments on the Writer document the person has open.",
         SUM_UP_INSTRUCTIONS,
         [read_open_comments, show_summary],
+        6,
     ),
     (
         "Catch me up",
         "Tells the person what others changed in the Writer document since they last looked.",
         CATCH_UP_INSTRUCTIONS,
         [read_changes, show_catch_up],
+        6,
     ),
     (
         "Make a presentation",
         "Makes a presentation from the Writer document the person has open.",
         PRESENT_INSTRUCTIONS,
         [read_sections, make_presentation],
+        12,
     ),
 )
 
@@ -167,7 +171,7 @@ def agents() -> list[Agent]:
         return []
 
     found: list[Agent] = []
-    for name, description, instructions, tools in WRITER_AGENTS:
+    for name, description, instructions, tools, loops in WRITER_AGENTS:
         found.append(
             Agent(
                 name=name,
@@ -175,7 +179,7 @@ def agents() -> list[Agent]:
                 description=description,
                 instructions=instructions,
                 tools=tools,
-                max_iterations=5,
+                max_iterations=loops,
             )
         )
 
