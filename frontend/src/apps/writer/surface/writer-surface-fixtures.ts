@@ -1,6 +1,7 @@
 import { fakeSocket } from '@suite/collab-client/test-support'
 import type { Editor as TiptapEditor } from '@tiptap/core'
 import { fromPartial } from '@total-typescript/shoehorn'
+import { createPinia } from 'pinia'
 import { expect, vi } from 'vitest'
 import { computed, createApp, defineComponent, h, nextTick, ref, type App, type Ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
@@ -73,7 +74,7 @@ export async function mountedSurface(
   const root = document.createElement('div')
   document.body.append(root)
   const shell = defineComponent({ setup: () => () => h(RouterView) })
-  openedApp = createApp(shell).use(router).use(translationPlugin)
+  openedApp = createApp(shell).use(createPinia()).use(router).use(translationPlugin)
   openedApp.mount(root)
   return root
 }
