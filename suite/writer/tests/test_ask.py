@@ -10,7 +10,7 @@ import frappe
 from suite import drive
 from suite.drive._core.access import grant
 from suite.drive._core.principals import Principals
-from suite.writer import ask, catch_up, summary
+from suite.writer import ask, catch_up, presentation, summary
 from suite.writer import drive as writer_drive
 from suite.writer.content.tests.support import OUTSIDER, READER, WRITER, CheckpointCase
 
@@ -181,3 +181,12 @@ class TestAsk(CheckpointCase):
                 catch_up.version_markdown(self.node, 3)
 
         self.assertEqual(read, ["Ten dollars.", "Old words."])
+
+    def test_a_presentation_has_a_slide_for_each_heading_to_the_first_level_used_twice(self):
+        docs = {
+            "# Pricing\n\n## Price\n\n## Who pays\n\n## When": ["Price", "Who pays", "When"],
+            "## Draft\n\n# Pricing\n\n## Price\n\n## Who pays": ["Draft", "Pricing", "Price", "Who pays"],
+            "# Pricing\n\n## Overview\n\n### Goals\n\n### Plan": ["Overview", "Goals", "Plan"],
+            "## Price\n\n## Who pays\n\n# Appendix": ["Price", "Who pays", "Appendix"],
+        }
+        self.assertEqual({text: presentation.top_headings(text) for text in docs}, docs)

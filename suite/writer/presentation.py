@@ -99,10 +99,14 @@ def presenting(session: str) -> ask.Presenting | None:
 
 
 def top_headings(text: str) -> list[str]:
-    """Answer a Markdown text's headings at its highest level, in order."""
-    found = ask.HEADING.findall(text)
-    top = min((len(marks) for marks, _heading in found), default=0)
-    return [heading for marks, heading in found if len(marks) == top]
+    """Answer a Markdown text's headings down to the highest level used twice, less a leading title."""
+    found = [(len(marks), heading) for marks, heading in ask.HEADING.findall(text)]
+    if len(found) > 1 and found[0][0] < min(level for level, _heading in found[1:]):
+        found = found[1:]
+
+    levels = [level for level, _heading in found]
+    lowest = min((level for level in levels if levels.count(level) > 1), default=max(levels, default=0))
+    return [heading for level, heading in found if level <= lowest]
 
 
 def written(points: list[list[str]], at: int) -> list[str]:
