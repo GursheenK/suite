@@ -106,12 +106,21 @@ def stop(session: str) -> None:
 
 @contextmanager
 def reached() -> Iterator[None]:
-    """Refuse as not ready while Flow's server is down or Flow refuses the person, and fail without Flow's words otherwise."""
+    """Fail a call Flow refuses in Suite's words only, dropping the messages Flow logged during it."""
+    told = len(frappe.local.message_log)
     try:
         yield
-    except FlowServerDown as down:
-        raise ask.FlowNotReady(_("Flow is not running. Try again in a minute.")) from down
-    except frappe.PermissionError as refused:
-        raise ask.FlowNotReady(_("Flow is not set up on this site")) from refused
-    except frappe.ValidationError as failed:
-        raise RuntimeError("Flow failed the ask") from failed
+    except (frappe.PermissionError, frappe.ValidationError) as failed:
+        del frappe.local.message_log[told:]
+        raise unsaid(failed) from failed
+
+
+def unsaid(failed: Exception) -> Exception:
+    """Answer what to raise for Flow's `failed`: not ready while its server is down or it refuses the person, else a bare failure."""
+    if isinstance(failed, FlowServerDown):
+        return ask.FlowNotReady(_("Flow is not running. Try again in a minute."))
+
+    if isinstance(failed, frappe.PermissionError):
+        return ask.FlowNotReady(_("Flow is not set up on this site"))
+
+    return RuntimeError("Flow failed the ask")
