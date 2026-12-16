@@ -299,6 +299,22 @@ describe('Suite command palette', () => {
     )
   })
 
+  it('asks Flow with Enter on the Ask row, and leaves Tab alone', async () => {
+    await mountPalette('/contacts')
+    const run = vi.fn()
+    useRootStore().offerPaletteAsk({ about: 'Launch plan', run })
+    const input = await openPalette()
+    const rows = await search(input, 'plan', 'Ask Flow: plan')
+    press(input, 'Tab')
+    expect(run).not.toHaveBeenCalled()
+
+    const ask = rows.find((row) => rowText(row).name === 'Ask Flow: plan')!
+    rows.slice(0, rows.indexOf(ask)).forEach(() => press(input, 'ArrowDown'))
+    await vi.waitFor(() => expect(ask.getAttribute('data-state')).toBe('active'))
+    press(input, 'Enter')
+    await vi.waitFor(() => expect(run).toHaveBeenCalledWith('plan'))
+  })
+
   it('does not load the mail account on a Drive page', async () => {
     await mountPalette('/drive/f/plans')
     expect(Object.keys(getActivePinia()!.state.value)).not.toContain('mail-user')

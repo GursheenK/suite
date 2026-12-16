@@ -261,7 +261,7 @@
       </CommandPaletteGroup>
 
       <CommandPaletteGroup v-if="flowAsk" :label="__('Ask')">
-        <CommandPaletteItem :value="flowAsk" data-palette-ask>
+        <CommandPaletteItem :value="flowAsk">
           <template #prefix>
             <span class="mr-3 flex size-4 shrink-0 items-center justify-center text-ink-gray-7">
               <span class="lucide-sparkles size-4" aria-hidden="true" />
@@ -323,14 +323,7 @@
           <span>{{ __('to switch apps') }}</span>
         </span>
       </span>
-      <span v-if="flowAsk" class="ml-auto flex items-center gap-1">
-        <span
-          class="inline-flex items-center rounded-1 bg-surface-gray-2 px-1 py-0.5 text-[11px] text-ink-gray-5"
-          >{{ __('Tab') }}</span
-        >
-        <span>{{ __('to ask Flow') }}</span>
-      </span>
-      <span class="flex min-w-40 items-center justify-end gap-1" :class="enterHintClass">
+      <span class="ml-auto flex min-w-40 items-center justify-end gap-1">
         <span class="inline-flex items-center rounded-1 bg-surface-gray-2 p-0.5 text-ink-gray-5">
           <span class="lucide-corner-down-left size-4" />
         </span>
@@ -808,8 +801,6 @@ const flowAsk = computed<FlowAskItem | null>(() => {
   return { resultType: 'flow-ask', question, about: root.paletteAsk.about }
 })
 
-const enterHintClass = computed(() => ({ 'ml-auto': !flowAsk.value }))
-
 function askFlow(item: FlowAskItem) {
   root.paletteAsk?.run(item.question)
   root.paletteOpen = false
@@ -834,6 +825,7 @@ function enterHint(value: unknown) {
     if (item.resultType === 'mail-contact') return 'to choose contact'
     if (item.resultType === 'mail-filter-suggestion') return 'to apply filter'
     if (item.resultType === 'calendar-event') return 'to view event'
+    if (item.resultType === 'flow-ask') return 'to ask Flow'
   }
   if ('run' in item) {
     const label = 'label' in item ? String(item.label) : 'command'
@@ -1012,24 +1004,12 @@ function handlePaletteEnter(event: KeyboardEvent) {
   const checkedEventTarget = event.currentTarget
   if (!(checkedEventTarget instanceof HTMLElement)) return
 
-  if (event.key === 'Tab' && !event.shiftKey && flowAsk.value) {
-    event.preventDefault()
-    event.stopPropagation()
-    askFlow(flowAsk.value)
-    return
-  }
-
   if (event.key !== 'Enter') return
   const activeItem = mailSearchOnly.value
     ? null
     : checkedEventTarget.querySelector<HTMLElement>(
         '[data-slot="command-palette-item"][data-state="active"]',
       )
-  if (activeItem?.hasAttribute('data-palette-ask')) {
-    event.preventDefault()
-    event.stopPropagation()
-    return
-  }
 
   if (event.metaKey || event.ctrlKey) {
     if (!activeItem) return
