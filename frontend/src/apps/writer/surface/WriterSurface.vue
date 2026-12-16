@@ -333,6 +333,7 @@ const hasLostReadAccess = computed(() => !readable.value)
 const hasFailedToOpen = computed(
   () => collabMode.value === 'failed' || documentResource.readFailure !== null,
 )
+const askHint = 'ask Flow'
 const root = useRootStore()
 const thread = useAsk(props.session)
 const flowReady = ref(false)
@@ -367,11 +368,23 @@ const flowGroups = computed<PaletteCommandGroup[]>(() => {
 
   const label = __('Catch me up')
   const commands: PaletteCommand[] = [
-    { id: 'writer-catch-up', label, icon: 'lucide-sparkles', run: thread.catchUp },
+    {
+      id: 'writer-catch-up',
+      label,
+      icon: 'lucide-sparkles',
+      enterHint: askHint,
+      run: thread.catchUp,
+    },
   ]
   if (hasOpenThreads.value) {
     const sumUp = __('Sum up the comments')
-    commands.push({ id: 'writer-sum-up', label: sumUp, icon: 'lucide-sparkles', run: thread.sumUp })
+    commands.push({
+      id: 'writer-sum-up',
+      label: sumUp,
+      icon: 'lucide-sparkles',
+      enterHint: askHint,
+      run: thread.sumUp,
+    })
   }
 
   return [{ label: __('This document'), commands }]
