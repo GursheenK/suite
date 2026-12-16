@@ -23,6 +23,7 @@ from suite.drive._core.comments import (
     delete_comment,
     edit_comment,
     install_threads,
+    open_threads,
     reanchor_threads,
     reply,
     resolve,
@@ -388,6 +389,24 @@ class TestCommentWorkflows(IntegrationTestCase):
         listed = comment_threads(self.commenter, self.document.name)
 
         self.assertEqual(listed[1]["comments"], [earlier, later])
+
+    def test_open_threads_answer_whole_comments_naming_whom_they_mention(self):
+        grant(self.document.name, MENTIONED, READ, self.admin)
+        question = "Which plan do we launch with? " * 8
+        thread = create_thread(self.commenter, self.document.name, "one", question).name
+        reply(self.owner, thread, f"Ask @[{MENTIONED}]")
+        done = create_thread(self.owner, self.document.name, "two", "Done").name
+        resolve(self.owner, done)
+        name = frappe.db.get_value("User", MENTIONED, "full_name")
+
+        listed = open_threads(self.commenter, self.document.name)
+
+        self.assertEqual(
+            [(row["name"], [(said["text"], said["mentions"]) for said in row["comments"]]) for row in listed],
+            [(thread, [(question.strip(), []), (f"Ask @{name}", [MENTIONED])])],
+        )
+        with self.assertRaises(DriveNotFound):
+            open_threads(self.outsider, self.document.name)
 
     def test_installing_writes_old_threads_under_the_owner_at_their_own_times(self):
         zone = get_system_timezone()
