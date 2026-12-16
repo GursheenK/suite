@@ -4,7 +4,7 @@ import { api, client, type OutputOf } from '@/api'
 import type { DocumentSession } from '@/apps/drive'
 import { refusalText } from '@/platform/feedback'
 import { translate as __ } from '@/platform/translation'
-import { isRefusal } from '@/platform/transport'
+import { isRefusal, isTransient } from '@/platform/transport'
 
 export type Asked = OutputOf<typeof api.writer.asks.get>
 export type AskKind = Asked['kind']
@@ -24,6 +24,7 @@ interface Thread {
 }
 
 const POLL_MS = 1_500
+const POLL_RETRIES = 5
 
 function ending(thread: Thread) {
   if (thread.stopped.value && !thread.refused.value) {
@@ -225,7 +226,7 @@ function show(thread: Thread, sent: number, asked: Asked) {
   }
 }
 
-async function poll(thread: Thread, sent: number, session: string) {
+async function poll(thread: Thread, sent: number, session: string, failures = 0) {
   try {
     const context = thread.session.credentials.context
     const asked = await client.query(api.writer.asks.get, { session }, { context })
@@ -239,7 +240,12 @@ async function poll(thread: Thread, sent: number, session: string) {
       return refuse(thread, error)
     }
 
-    thread.timer = setTimeout(() => void poll(thread, sent, session), POLL_MS)
+    if (!isTransient(error) || failures === POLL_RETRIES) {
+      return refuse(thread, null)
+    }
+
+    const wait = POLL_MS * 2 ** failures
+    thread.timer = setTimeout(() => void poll(thread, sent, session, failures + 1), wait)
   }
 }
 
