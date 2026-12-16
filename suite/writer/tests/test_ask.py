@@ -123,7 +123,7 @@ class TestAsk(CheckpointCase):
 
     def test_a_catch_up_links_lines_to_headings_shows_five_and_sums_up_a_visit_over_90_days_old(self):
         long_ago = frappe.utils.add_days(frappe.utils.now_datetime(), -91)
-        seen = {"since": long_ago, "before": 3, "editors": ["Ana"], "comments": 2}
+        seen = {"since": long_ago, "first": False, "before": 3, "editors": ["Ana"], "comments": 2}
         written = [
             "price: up to $60",
             "Nowhere: a new line",

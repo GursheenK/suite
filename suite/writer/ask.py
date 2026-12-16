@@ -60,7 +60,7 @@ class CaughtUpLine(TypedDict):
 
 class CaughtUp(TypedDict):
     since: str | None
-    mode: Literal["changes", "first", "stale"]
+    mode: Literal["changes", "first", "unrecorded", "stale"]
     editors: list[str]
     comments: int
     lines: list[CaughtUpLine]

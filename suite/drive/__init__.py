@@ -683,7 +683,7 @@ def record_visit(node: str) -> None:
 
 
 def since_last_visit(node: str) -> dict:
-    """Answer the caller's visit to `node` before this one, the version they last saw, who made versions after it, and how many comments others wrote since."""
+    """Answer the caller's visit to `node` before this one, the version they last saw, who made versions and how many comments others wrote after it, and whether this visit is their first."""
     from suite.drive._core.activity import since_last_visit as _since_last_visit
 
     return _since_last_visit(_principals(), node)

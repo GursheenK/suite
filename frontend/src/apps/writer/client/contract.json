@@ -1096,6 +1096,7 @@
                 "enum": [
                   "changes",
                   "first",
+                  "unrecorded",
                   "stale"
                 ],
                 "title": "Mode",
@@ -1338,6 +1339,7 @@
                 "enum": [
                   "changes",
                   "first",
+                  "unrecorded",
                   "stale"
                 ],
                 "title": "Mode",
@@ -1580,6 +1582,7 @@
                 "enum": [
                   "changes",
                   "first",
+                  "unrecorded",
                   "stale"
                 ],
                 "title": "Mode",
@@ -1885,6 +1888,7 @@
                 "enum": [
                   "changes",
                   "first",
+                  "unrecorded",
                   "stale"
                 ],
                 "title": "Mode",
@@ -2127,6 +2131,7 @@
                 "enum": [
                   "changes",
                   "first",
+                  "unrecorded",
                   "stale"
                 ],
                 "title": "Mode",
@@ -2376,6 +2381,7 @@
                 "enum": [
                   "changes",
                   "first",
+                  "unrecorded",
                   "stale"
                 ],
                 "title": "Mode",
@@ -2616,6 +2622,7 @@
                 "enum": [
                   "changes",
                   "first",
+                  "unrecorded",
                   "stale"
                 ],
                 "title": "Mode",

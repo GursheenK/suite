@@ -178,14 +178,21 @@ def visit(principals: Principals, node: str) -> str:
 
 
 def since_last_visit(principals: Principals, node: str) -> dict:
-    """Answer the caller's visit to a node before this one, and what others did after they last saw it."""
+    """Answer the caller's visit before this one, what others did after they last saw the node, and if this is the first."""
     _require_person(principals)
     _authorized_node(principals, node)
-    since = frappe.db.get_value("Drive Recent", {"user": principals.user, "node": node}, "previous_opened_at")
-    if not since:
-        return {"since": None, "before": None, "editors": [], "comments": 0}
+    row = frappe.db.get_value(
+        "Drive Recent",
+        {"user": principals.user, "node": node},
+        ["previous_opened_at", "opened_at", "creation"],
+        as_dict=True,
+    )
+    if row and row.previous_opened_at:
+        since = row.previous_opened_at
+        return {"since": since, "first": False, **after_last_seen(principals.user, node, since)}
 
-    return {"since": since, **after_last_seen(principals.user, node, since)}
+    first = bool(row) and time_diff_in_seconds(row.opened_at, row.creation) < VISIT_GAP_SECONDS
+    return {"since": None, "first": first, "before": None, "editors": [], "comments": 0}
 
 
 def after_last_seen(user: str, node: str, since: datetime) -> dict:

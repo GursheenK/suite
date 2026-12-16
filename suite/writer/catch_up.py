@@ -81,9 +81,11 @@ def last_visit(node: str) -> dict:
     """Answer the person's last visit to `node`, what others did since, and whether it can be compared."""
     seen = drive.since_last_visit(node)
     since = seen["since"] and get_datetime(seen["since"])
-    mode: Literal["changes", "first", "stale"] = "changes"
-    if not since:
+    mode: Literal["changes", "first", "unrecorded", "stale"] = "changes"
+    if seen["first"]:
         mode = "first"
+    elif not since:
+        mode = "unrecorded"
     elif seen["before"] is None or now_datetime() - since > STALE:
         mode = "stale"
 

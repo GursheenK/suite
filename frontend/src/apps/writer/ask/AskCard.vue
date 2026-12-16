@@ -207,6 +207,10 @@ const caughtUpNote = computed(() => {
     return __("You haven't opened this doc before. Here is what it says.")
   }
 
+  if (mode === 'unrecorded') {
+    return __("There's no earlier visit to compare with yet. Here is what the doc says now.")
+  }
+
   if (mode === 'stale') {
     return __('Your last visit was too long ago to compare. Here is what the doc says now.')
   }

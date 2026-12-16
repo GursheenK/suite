@@ -472,7 +472,11 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
           CaughtUp: {
             properties: {
               since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
-              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              mode: {
+                enum: ['changes', 'first', 'unrecorded', 'stale'],
+                title: 'Mode',
+                type: 'string',
+              },
               editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
               comments: { title: 'Comments', type: 'integer' },
               lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
@@ -566,7 +570,11 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
           CaughtUp: {
             properties: {
               since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
-              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              mode: {
+                enum: ['changes', 'first', 'unrecorded', 'stale'],
+                title: 'Mode',
+                type: 'string',
+              },
               editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
               comments: { title: 'Comments', type: 'integer' },
               lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
@@ -660,7 +668,11 @@ export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> 
           CaughtUp: {
             properties: {
               since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
-              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              mode: {
+                enum: ['changes', 'first', 'unrecorded', 'stale'],
+                title: 'Mode',
+                type: 'string',
+              },
               editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
               comments: { title: 'Comments', type: 'integer' },
               lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
@@ -797,7 +809,11 @@ export const operationPresentationMake: Validators<PresentationMakeInput, Presen
             CaughtUp: {
               properties: {
                 since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
-                mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+                mode: {
+                  enum: ['changes', 'first', 'unrecorded', 'stale'],
+                  title: 'Mode',
+                  type: 'string',
+                },
                 editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
                 comments: { title: 'Comments', type: 'integer' },
                 lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
@@ -891,7 +907,11 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
           CaughtUp: {
             properties: {
               since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
-              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              mode: {
+                enum: ['changes', 'first', 'unrecorded', 'stale'],
+                title: 'Mode',
+                type: 'string',
+              },
               editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
               comments: { title: 'Comments', type: 'integer' },
               lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
@@ -988,7 +1008,11 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
           CaughtUp: {
             properties: {
               since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
-              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              mode: {
+                enum: ['changes', 'first', 'unrecorded', 'stale'],
+                title: 'Mode',
+                type: 'string',
+              },
               editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
               comments: { title: 'Comments', type: 'integer' },
               lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
@@ -1082,7 +1106,11 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
           CaughtUp: {
             properties: {
               since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
-              mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+              mode: {
+                enum: ['changes', 'first', 'unrecorded', 'stale'],
+                title: 'Mode',
+                type: 'string',
+              },
               editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
               comments: { title: 'Comments', type: 'integer' },
               lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },

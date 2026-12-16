@@ -294,7 +294,7 @@ const operationFlowStatus: QueryRef<FlowStatusInput, FlowStatusOutput, FlowStatu
 
 export type AskStartOutputCaughtUp = {
   since: string | null
-  mode: 'changes' | 'first' | 'stale'
+  mode: 'changes' | 'first' | 'unrecorded' | 'stale'
   editors: Array<string>
   comments: number
   lines: Array<AskStartOutputCaughtUpLine>
@@ -346,7 +346,7 @@ const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartErro
 
 export type AskSumUpOutputCaughtUp = {
   since: string | null
-  mode: 'changes' | 'first' | 'stale'
+  mode: 'changes' | 'first' | 'unrecorded' | 'stale'
   editors: Array<string>
   comments: number
   lines: Array<AskSumUpOutputCaughtUpLine>
@@ -398,7 +398,7 @@ const operationAskSumUp: MutationRef<AskSumUpInput, AskSumUpOutput, AskSumUpErro
 
 export type AskCatchUpOutputCaughtUp = {
   since: string | null
-  mode: 'changes' | 'first' | 'stale'
+  mode: 'changes' | 'first' | 'unrecorded' | 'stale'
   editors: Array<string>
   comments: number
   lines: Array<AskCatchUpOutputCaughtUpLine>
@@ -480,7 +480,7 @@ const operationPresentationEarlier: QueryRef<
 
 export type PresentationMakeOutputCaughtUp = {
   since: string | null
-  mode: 'changes' | 'first' | 'stale'
+  mode: 'changes' | 'first' | 'unrecorded' | 'stale'
   editors: Array<string>
   comments: number
   lines: Array<PresentationMakeOutputCaughtUpLine>
@@ -539,7 +539,7 @@ const operationPresentationMake: MutationRef<
 
 export type AskStateOutputCaughtUp = {
   since: string | null
-  mode: 'changes' | 'first' | 'stale'
+  mode: 'changes' | 'first' | 'unrecorded' | 'stale'
   editors: Array<string>
   comments: number
   lines: Array<AskStateOutputCaughtUpLine>
@@ -584,7 +584,7 @@ const operationAskState: QueryRef<AskStateInput, AskStateOutput, AskStateError> 
 
 export type AskFollowUpOutputCaughtUp = {
   since: string | null
-  mode: 'changes' | 'first' | 'stale'
+  mode: 'changes' | 'first' | 'unrecorded' | 'stale'
   editors: Array<string>
   comments: number
   lines: Array<AskFollowUpOutputCaughtUpLine>
@@ -639,7 +639,7 @@ const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, Ask
 
 export type AskStopOutputCaughtUp = {
   since: string | null
-  mode: 'changes' | 'first' | 'stale'
+  mode: 'changes' | 'first' | 'unrecorded' | 'stale'
   editors: Array<string>
   comments: number
   lines: Array<AskStopOutputCaughtUpLine>
