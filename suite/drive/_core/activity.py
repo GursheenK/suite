@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import frappe
 from frappe import _
-from frappe.utils import add_to_date, escape_html, get_fullname, get_url, now_datetime
+from frappe.utils import add_to_date, escape_html, get_fullname, get_url, now_datetime, time_diff_in_seconds
 
 from suite.drive._core.errors import (
     DriveConflict,
@@ -18,6 +18,8 @@ from suite.drive._core.errors import (
 from suite.drive._core.principals import Principals, agent_columns
 from suite.drive._core.roles import COMMENT, EDIT, MANAGE, NONE, READ, UPLOAD
 from suite.suite_core import suite_email
+
+VISIT_GAP_SECONDS = 60 * 60
 
 ActivityAction = Literal[
     "create",
@@ -161,11 +163,42 @@ def visit(principals: Principals, node: str) -> str:
         )
         if existing is None:
             raise DriveConflict(_("The Drive recent row could not be recorded"))
-    frappe.db.set_value("Drive Recent", existing, "opened_at", stamp, update_modified=False)
+
+    earlier = frappe.db.get_value("Drive Recent", existing, "opened_at")
+    opened = {"opened_at": stamp}
+    if time_diff_in_seconds(stamp, earlier) >= VISIT_GAP_SECONDS:
+        opened["previous_opened_at"] = earlier
+
+    frappe.db.set_value("Drive Recent", existing, opened, update_modified=False)
     from suite.drive._core.changes import emit_recent_for
 
     emit_recent_for(principals.user)
     return existing
+
+
+def since_last_visit(principals: Principals, node: str) -> dict:
+    """Answer the caller's visit to a node before this one, and what others did to it after."""
+    _require_person(principals)
+    _authorized_node(principals, node)
+    since = frappe.db.get_value("Drive Recent", {"user": principals.user, "node": node}, "previous_opened_at")
+    if not since:
+        return {"since": None, "before": None, "editors": [], "comments": 0}
+
+    after = {"node": node, "creation": (">", since)}
+    actors = frappe.get_all(
+        "Drive Node Version",
+        filters={**after, "actor": ("!=", principals.user)},
+        pluck="actor",
+        order_by="seq desc",
+    )
+    return {
+        "since": since,
+        "before": frappe.db.get_value(
+            "Drive Node Version", {"node": node, "creation": ("<=", since)}, "seq", order_by="seq desc"
+        ),
+        "editors": [get_fullname(actor) for actor in dict.fromkeys(actors)],
+        "comments": frappe.db.count("Drive Comment", {**after, "author": ("!=", principals.user)}),
+    }
 
 
 def _recent_row(user: str, node: str) -> str | None:

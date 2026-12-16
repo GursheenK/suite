@@ -6,7 +6,8 @@
  "field_order": [
   "user",
   "node",
-  "opened_at"
+  "opened_at",
+  "previous_opened_at"
  ],
  "fields": [
   {
@@ -28,6 +29,11 @@
    "fieldtype": "Datetime",
    "label": "Opened At",
    "reqd": 1
+  },
+  {
+   "fieldname": "previous_opened_at",
+   "fieldtype": "Datetime",
+   "label": "Previous Opened At"
   }
  ],
  "index_web_pages_for_search": 0,

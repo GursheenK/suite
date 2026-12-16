@@ -744,6 +744,7 @@ class TestArchitecture(unittest.TestCase):
                 "rollback_savepoint",
                 "root_locations",
                 "set_user_active",
+                "since_last_visit",
                 "store_file",
                 "stored_agent",
                 "stream_file",

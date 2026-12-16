@@ -171,6 +171,7 @@ which is what an offboarded user looks like.
 | `get_node` | one primary-key read of the node, one READ check, and one read of its owner as a person |
 | `ensure_folder` | one indexed read of the parent's children; on a miss, one folder create under the parent-chain lock |
 | `record_visit` | one READ check and one upsert of the caller's `Drive Recent` row |
+| `since_last_visit` | one READ check, one read of the caller's `Drive Recent` row, two indexed reads of the node's versions and one count of its comments |
 | `store_file` | one pass over the bytes to hash and store them, then one file create under the parent-chain lock |
 
 On a Suite Cloud site, the first addition that finds Mail usage or the site
@@ -679,6 +680,13 @@ def record_visit(node: str) -> None:
     visit(_principals(), node)
 
 
+def since_last_visit(node: str) -> dict:
+    """Answer the caller's visit to `node` before this one, the version just before it, who made versions after, and how many comments others wrote."""
+    from suite.drive._core.activity import since_last_visit as _since_last_visit
+
+    return _since_last_visit(_principals(), node)
+
+
 def store_file(
     parent: str,
     title: str,
@@ -802,6 +810,7 @@ __all__ = (
     "rollback_savepoint",
     "root_locations",
     "set_user_active",
+    "since_last_visit",
     "store_file",
     "stored_agent",
     "stream_file",
