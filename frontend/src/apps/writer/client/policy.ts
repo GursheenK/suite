@@ -5,6 +5,8 @@ const effects = {
   document_create: { invalidates: ['drive.node_children', 'drive.view_list'] },
   document_write: { invalidates: ['document', 'drive.node_versions', 'drive.view_list'] },
   convert_version: 'none',
+  ask_start: 'none',
+  ask_follow_up: { invalidates: ['ask_state'] },
 } as const
 
 export const registration: OwnerRegistration = {
