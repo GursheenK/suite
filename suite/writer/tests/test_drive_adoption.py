@@ -670,11 +670,17 @@ class TestWriterInDrive(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             writer.SPEC.export(self._docname(node), "pdf")
 
-    def test_a_purge_removes_document_media_and_any_recoverable_copy(self):
+    def test_a_purge_removes_document_media_presentation_rows_and_any_recoverable_copy(self):
         node = self._document(title="Purged")
         docname = self._docname(node)
         frappe.db.set_value(DOCTYPE, docname, "html", "<p>a secret</p>", update_modified=False)
         picture = self._media(node, "one.png", b"picture-one")
+        made = {
+            "doctype": "Writer Presentation",
+            "session": frappe.generate_hash(length=10),
+            "document": node,
+        }
+        frappe.get_doc(made).insert(ignore_permissions=True)
 
         update(self.admin, node, state="Trashed")
         purge(self.admin, node)
@@ -682,6 +688,7 @@ class TestWriterInDrive(IntegrationTestCase):
         self.assertFalse(frappe.db.exists("Drive Node", node))
         self.assertFalse(frappe.db.exists("Drive Node", picture))
         self.assertFalse(frappe.db.exists(DOCTYPE, docname))
+        self.assertFalse(frappe.db.exists("Writer Presentation", {"document": node}))
         self.assertFalse(
             frappe.db.exists("Deleted Document", {"deleted_doctype": DOCTYPE, "deleted_name": docname}),
             "a purged body must not survive as a recoverable row",

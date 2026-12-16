@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_days, now_datetime
+from frappe.utils import add_days, add_to_date, now_datetime
 
 from suite import drive
 from suite.drive._core.access import grant, revoke
@@ -17,6 +17,7 @@ from suite.drive._core.activity import (
     recents,
     record,
     set_favourite,
+    since_last_visit,
     unread_count,
     visit,
 )
@@ -64,7 +65,15 @@ class TestActivityAndPersonalRecords(IntegrationTestCase):
         activity = tuple(frappe.get_all("Drive Activity", filters={"node": ["in", nodes]}, pluck="name"))
         if activity:
             frappe.db.delete("Drive Notification", {"activity": ["in", activity]})
-        for doctype in ("Drive Recent", "Drive Favourite", "Drive Activity", "Drive Grant"):
+
+        for doctype in (
+            "Drive Recent",
+            "Drive Favourite",
+            "Drive Activity",
+            "Drive Grant",
+            "Drive Node Version",
+            "Drive Comment",
+        ):
             frappe.db.delete(doctype, {"node": ["in", nodes]})
         frappe.db.delete("Drive Node", {"name": ["in", nodes]})
         frappe.db.delete("Drive Root", {"name": self.root.name})
@@ -86,6 +95,65 @@ class TestActivityAndPersonalRecords(IntegrationTestCase):
         clear_recents(self.owner)
         self.assertFalse(frappe.db.exists("Drive Recent", {"user": OWNER, "node": self.node}))
         self.assertTrue(frappe.db.exists("Drive Favourite", {"user": OWNER, "node": self.node}))
+
+    def test_opens_an_hour_apart_keep_the_visit_before_and_answer_what_others_did_after_the_visitor_last_saw(
+        self,
+    ):
+        start = now_datetime().replace(microsecond=0)
+
+        def open_at(minutes: int) -> None:
+            with patch(
+                "suite.drive._core.activity.now_datetime", return_value=add_to_date(start, minutes=minutes)
+            ):
+                visit(self.other, self.node)
+
+        open_at(0)
+        open_at(30)
+        first = since_last_visit(self.other, self.node)
+        recent = {"user": OTHER, "node": self.node}
+        frappe.db.set_value("Drive Recent", recent, "creation", add_to_date(start, hours=-2))
+        unrecorded = since_last_visit(self.other, self.node)
+        self.assertEqual((first["since"], first["first"], unrecorded["first"]), (None, True, False))
+
+        open_at(180)
+        open_at(190)
+        for seq, actor, minutes in (
+            (1, OWNER, 10),
+            (2, OUTSIDER, 60),
+            (3, OTHER, 120),
+            (4, OWNER, 150),
+            (5, OTHER, 200),
+        ):
+            version = {"name": frappe.generate_hash(length=10), "node": self.node, "seq": seq, "actor": actor}
+            stamp = add_to_date(start, minutes=minutes)
+            frappe.get_doc(
+                {"doctype": "Drive Node Version", **version, "kind": "auto", "creation": stamp}
+            ).db_insert()
+
+        for author, minutes in ((OWNER, 20), (OWNER, 100), (OTHER, 130), (OWNER, 160)):
+            comment = {
+                "name": frappe.generate_hash(length=10),
+                "node": self.node,
+                "thread": "t",
+                "author": author,
+            }
+            stamp = add_to_date(start, minutes=minutes)
+            frappe.get_doc(
+                {"doctype": "Drive Comment", **comment, "content": "Hi", "creation": stamp}
+            ).db_insert()
+
+        self.assertEqual(
+            since_last_visit(self.other, self.node),
+            {
+                "since": add_to_date(start, minutes=30),
+                "first": False,
+                "before": 3,
+                "editors": [frappe.db.get_value("User", OWNER, "full_name")],
+                "comments": 1,
+            },
+        )
+        with self.assertRaises(DriveNotFound):
+            since_last_visit(self.outsider, self.node)
 
     def test_a_visit_tells_only_the_visitor_that_recent_changed_and_a_star_tells_of_a_change(self):
         def events(action):

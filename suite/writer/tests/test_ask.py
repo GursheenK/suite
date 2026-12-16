@@ -1,6 +1,5 @@
 import io
 import json
-import sys
 from itertools import product
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -9,12 +8,15 @@ import frappe
 
 from suite import drive
 from suite.drive._core.access import grant
+from suite.drive._core.nodes import update
 from suite.drive._core.principals import Principals
 from suite.writer import ask, catch_up, presentation, summary
 from suite.writer import drive as writer_drive
-from suite.writer.content.tests.support import OUTSIDER, READER, WRITER, CheckpointCase
+from suite.writer.content.tests.support import OUTSIDER, READER, WRITER, CheckpointCase, call_route
+from suite.writer.http import routes
 
 DOC = "# Launch plan\n\n## Price\n\nThe org plan costs $50 a month.\n\n## Who pays\n\nThe org.\n"
+SECTIONS = "## Price\n\nThe org plan costs $50 a month.\n\n### Tax\n\nNone.\n\n## Who pays\n\nThe org.\n"
 
 
 class TestAsk(CheckpointCase):
@@ -29,8 +31,7 @@ class TestAsk(CheckpointCase):
         self.stopped: list[str] = []
         flow = SimpleNamespace(start=self.start, stop=self.stopped.append)
         for patched in (
-            patch.dict(sys.modules, {"suite.writer.flow": flow}),
-            patch.object(ask, "ready", return_value=True),
+            patch.object(ask, "runtime", return_value=flow),
             patch.object(ask, "markdown", return_value=DOC),
         ):
             patched.start()
@@ -89,12 +90,33 @@ class TestAsk(CheckpointCase):
 
         self.assertEqual((self.sent, self.stopped), ([], []))
 
-    def test_an_unreadable_doc_starts_nothing(self):
+    def test_an_unreadable_doc_starts_nothing_and_the_31st_ask_in_a_minute_waits(self):
         frappe.set_user(OUTSIDER)
         with self.assertRaises(drive.DriveNotFound):
             ask.ask(self.node, "What does it cost?")
 
         self.assertEqual(self.started, [])
+
+        frappe.set_user(WRITER)
+        frappe.cache.delete_keys("rl:suite.writer")
+        self.addCleanup(frappe.cache.delete_keys, "rl:suite.writer")
+        for count in range(30):
+            call_route(lambda node, count=count: routes.ask_start(node, f"Question {count}"), self.node)
+
+        with self.assertRaises(frappe.RateLimitExceededError):
+            call_route(lambda node: routes.ask_start(node, "One more"), self.node)
+
+        self.assertEqual(len(self.started), 30)
+
+    def test_a_failed_run_says_when_it_used_every_loop(self):
+        asked = ask.ask(self.node, "What does it cost?")
+        ended: list[str] = []
+        for error in ("The run failed.", "The agent hit its iteration limit."):
+            run = {"status": "Failed", "error": error}
+            frappe.db.set_value("Flow Run", {"session": asked["session"]}, run)
+            ended.append(ask.state(asked["session"])["status"])
+
+        self.assertEqual(ended, ["failed", "capped"])
 
     def test_a_summary_lines_each_thread_flow_read_by_name_the_askers_first_and_shows_seven(self):
         threads: list[dict] = []
@@ -190,3 +212,56 @@ class TestAsk(CheckpointCase):
             "## Price\n\n## Who pays\n\n# Appendix": ["Price", "Who pays", "Appendix"],
         }
         self.assertEqual({text: presentation.top_headings(text) for text in docs}, docs)
+
+    def test_a_presentation_is_made_once_a_session_kept_per_person_and_offered_while_it_is_still_there(self):
+        made: list[tuple] = []
+        notified: list[tuple] = []
+
+        def create_outline(parent: str, name: str, title: str, sections: list) -> str:
+            made.append((name, title, sections))
+            return self.new_document()
+
+        self.addCleanup(frappe.db.delete, ask.MADE, {"document": self.node})
+        with (
+            patch.object(ask, "markdown", return_value=SECTIONS),
+            patch.object(presentation.slides, "create_outline", side_effect=create_outline),
+            patch.object(
+                drive, "notify_user", side_effect=lambda user, subject, node: notified.append((user, node))
+            ),
+        ):
+            watched = presentation.make(self.node)["session"]
+            self.assertIn("1. Price\n2. Who pays\n", presentation.sections(watched))
+            points = [[" Fifty a month ", "", "One", "Two", "Three", "Four", "Five"], ["The org"]]
+            presentation.show(watched, points)
+            frappe.cache.delete_value(ask.answer_key(watched))
+            presentation.show(watched, points)
+
+            left = presentation.make(self.node)["session"]
+            presentation.sections(left)
+            frappe.cache.delete_value(ask.watched_key(left))
+            with patch.object(ask, "markdown", return_value="## Intro\n\nHi.\n\n" + SECTIONS):
+                presentation.show(left, [["Again"]])
+
+        title = drive.get_node(self.node)["title"]
+        self.assertEqual(
+            made,
+            [
+                (
+                    f"{title} presentation",
+                    title,
+                    [("Price", ["Fifty a month", "One", "Two", "Three", "Four"]), ("Who pays", ["The org"])],
+                ),
+                (f"{title} presentation", title, [("Price", ["Again"]), ("Who pays", [])]),
+            ],
+        )
+        self.assertEqual(presentation.named("L" * 140), "L" * 127 + " presentation")
+        first, second = (ask.state(session)["presentation"]["node"] for session in (watched, left))
+        self.assertEqual(notified, [(WRITER, second)])
+        self.assertEqual(presentation.earlier(self.node)["node"], second)
+
+        update(Principals(WRITER, (WRITER, "$GENERAL"), ("$PUBLIC",)), second, state="Trashed")
+        self.assertEqual(presentation.earlier(self.node)["node"], first)
+
+        grant(self.node, READER, drive.READ, Principals(WRITER, (WRITER, "$GENERAL"), ("$PUBLIC",)))
+        frappe.set_user(READER)
+        self.assertIsNone(presentation.earlier(self.node))
