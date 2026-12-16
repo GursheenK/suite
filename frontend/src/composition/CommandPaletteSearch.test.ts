@@ -12,6 +12,7 @@ import { paletteSearchSources } from '@/composition/appRegistry'
 import { PALETTE_SEARCH_KEY, type AreaDefinition } from '@/platform/contracts'
 import { useSession } from '@/platform/session'
 import SuiteCommandPalette from '@/shell/SuiteCommandPalette.vue'
+import { useRootStore } from '@/stores/root'
 
 type SuiteAccount = NonNullable<OutputOf<typeof api.suite.account.get>>
 type MailUser = NonNullable<OutputOf<typeof api.mail.account.get>>
@@ -303,11 +304,22 @@ describe('Suite command palette', () => {
     expect(Object.keys(getActivePinia()!.state.value)).not.toContain('mail-user')
   })
 
-  it('keeps matching commands above the Drive results', async () => {
+  it("keeps matching commands above the Drive results, with a page's own group first", async () => {
     await mountPalette('/contacts')
+    useRootStore().registerPaletteGroups('page', [
+      {
+        label: 'This document',
+        commands: [{ id: 'page-settings', label: 'Page settings', run() {} }],
+      },
+    ])
     const rows = await search(await openPalette(), 'settings')
-    expect(rows.map((row) => rowText(row).name)).toEqual(['Settings', 'Quarterly plan', 'Plans'])
-    expect(groupLabels()).toEqual(['Suggested', 'Drive'])
+    expect(rows.map((row) => rowText(row).name)).toEqual([
+      'Page settings',
+      'Settings',
+      'Quarterly plan',
+      'Plans',
+    ])
+    expect(groupLabels()).toEqual(['This document', 'Suggested', 'Drive'])
   })
 
   it('finds events, contacts and meeting rooms from Home, grouped by app', async () => {
