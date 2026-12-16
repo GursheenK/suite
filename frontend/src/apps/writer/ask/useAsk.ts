@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, shallowRef, type Ref, type ShallowRef } 
 
 import { api, client, type OutputOf } from '@/api'
 import type { DocumentSession } from '@/apps/drive'
+import { refusalText } from '@/platform/feedback'
 import { translate as __ } from '@/platform/translation'
 
 export type Asked = OutputOf<typeof api.writer.asks.get>
@@ -13,6 +14,7 @@ interface Thread {
   latest: ShallowRef<Asked | null>
   earlier: ShallowRef<Asked[]>
   refused: Ref<boolean>
+  refusal: ShallowRef<unknown>
   stopped: Ref<boolean>
   kind: Ref<AskKind>
   offered: ShallowRef<Earlier | null>
@@ -30,7 +32,7 @@ function ending(thread: Thread) {
     return __('Flow ran out of steps before it finished.')
   }
 
-  return __("Flow couldn't finish this.")
+  return refusalText(thread.refusal.value, __("Flow couldn't finish this."))
 }
 
 export function useAsk(session: DocumentSession) {
@@ -39,6 +41,7 @@ export function useAsk(session: DocumentSession) {
     latest: shallowRef(null),
     earlier: shallowRef([]),
     refused: ref(false),
+    refusal: shallowRef(null),
     stopped: ref(false),
     kind: ref('ask'),
     offered: shallowRef(null),
@@ -148,8 +151,8 @@ async function stop(thread: Thread) {
   thread.stopped.value = true
   try {
     await client.mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
-  } catch {
-    refuse(thread)
+  } catch (error) {
+    refuse(thread, error)
   }
 }
 
@@ -166,6 +169,7 @@ function close(thread: Thread) {
   thread.latest.value = null
   thread.earlier.value = []
   thread.refused.value = false
+  thread.refusal.value = null
   thread.stopped.value = false
   thread.kind.value = 'ask'
   thread.offered.value = null
@@ -179,6 +183,7 @@ async function send(
 ) {
   clearTimeout(thread.timer)
   thread.refused.value = false
+  thread.refusal.value = null
   thread.stopped.value = false
   thread.latest.value = {
     session,
@@ -193,8 +198,8 @@ async function send(
   }
   try {
     show(thread, await start())
-  } catch {
-    refuse(thread)
+  } catch (error) {
+    refuse(thread, error)
   }
 }
 
@@ -214,16 +219,17 @@ async function poll(thread: Thread, session: string) {
     if (thread.latest.value?.session === session) {
       show(thread, asked)
     }
-  } catch {
-    refuse(thread)
+  } catch (error) {
+    refuse(thread, error)
   }
 }
 
-function refuse(thread: Thread) {
+function refuse(thread: Thread, error: unknown) {
   const asked = thread.latest.value
   if (asked) {
     thread.latest.value = { ...asked, status: 'failed' }
   }
 
   thread.refused.value = true
+  thread.refusal.value = error
 }

@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 
 import type { DocumentSession } from '@/apps/drive'
+import { TransportError } from '@/platform/transport'
 
 import { useAsk } from './useAsk'
 
@@ -53,7 +54,7 @@ it('stops a running ask when the card closes', async () => {
   expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's2' }, expect.anything())
 })
 
-it('says why a run ended: its loop cap, a stop, or one plain sentence', async () => {
+it("says why a run ended: its loop cap, a stop, the server's refusal, or one plain sentence", async () => {
   const thread = effectScope().run(() => useAsk(session))!
   mutation.mockResolvedValueOnce({ session: 's3', status: 'capped', presentation: null })
   thread.ask('What does it cost?')
@@ -67,8 +68,14 @@ it('says why a run ended: its loop cap, a stop, or one plain sentence', async ()
   thread.stop()
   expect(thread.ending.value).toBe('Stopped.')
 
-  mutation.mockRejectedValueOnce(new Error('Too many requests'))
+  mutation.mockRejectedValueOnce(new Error('Failed to fetch'))
   thread.ask('Who pays?')
   await vi.waitFor(() => expect(thread.refused.value).toBe(true))
   expect(thread.ending.value).toBe("Flow couldn't finish this.")
+
+  const words = 'Ask a question of up to 2000 characters'
+  const refusal = { type: 'ValidationError', status: 417, message: words, fromServer: true }
+  mutation.mockRejectedValueOnce(new TransportError(refusal))
+  thread.ask('x'.repeat(2001))
+  await vi.waitFor(() => expect(thread.ending.value).toBe(words))
 })
