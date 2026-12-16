@@ -7,13 +7,16 @@ import { TransportError } from '@/platform/transport'
 
 import { useAsk } from './useAsk'
 
-const { query, mutation } = vi.hoisted(() => ({
+const { query, mutation, ask, stop, get } = vi.hoisted(() => ({
   query: vi.fn(),
   mutation: vi.fn(async () => null),
+  ask: { id: 'ask', errors: ['DriveError', 'FlowNotReady'] },
+  stop: { id: 'stop', errors: ['DriveError'] },
+  get: { id: 'get', errors: ['DriveNotFound'] },
 }))
 vi.mock('@/platform/translation', () => ({ translate: (text: string) => text }))
 vi.mock('@/api', () => ({
-  api: { writer: { asks: { create: 'ask', stop: 'stop' } } },
+  api: { writer: { asks: { create: ask, stop, get } } },
   client: { query, mutation },
 }))
 
@@ -35,7 +38,7 @@ it('shows only the latest ask, and stops an ask it replaced, closed, left or was
   await vi.waitFor(() => expect(thread.latest.value?.answer).toBe('Ten'))
   first.land({ session: 's1', status: 'working' })
   await vi.waitFor(() =>
-    expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's1' }, expect.anything()),
+    expect(mutation).toHaveBeenLastCalledWith(stop, { session: 's1' }, expect.anything()),
   )
   expect(thread.latest.value?.session).toBe('s2')
 
@@ -44,10 +47,10 @@ it('shows only the latest ask, and stops an ask it replaced, closed, left or was
   await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s3'))
   mutation.mockResolvedValueOnce(null).mockResolvedValueOnce({ session: 's8', status: 'working' })
   thread.ask('Who signs?')
-  expect(mutation).toHaveBeenCalledWith('stop', { session: 's3' }, expect.anything())
+  expect(mutation).toHaveBeenCalledWith(stop, { session: 's3' }, expect.anything())
   await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s8'))
   thread.close()
-  expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's8' }, expect.anything())
+  expect(mutation).toHaveBeenLastCalledWith(stop, { session: 's8' }, expect.anything())
 
   const unseen = held()
   mutation.mockReturnValueOnce(unseen.promise)
@@ -55,7 +58,7 @@ it('shows only the latest ask, and stops an ask it replaced, closed, left or was
   thread.close()
   unseen.land({ session: 's4', status: 'working' })
   await vi.waitFor(() =>
-    expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's4' }, expect.anything()),
+    expect(mutation).toHaveBeenLastCalledWith(stop, { session: 's4' }, expect.anything()),
   )
   expect(thread.latest.value).toBeNull()
 
@@ -65,7 +68,7 @@ it('shows only the latest ask, and stops an ask it replaced, closed, left or was
   thread.stop()
   stopped.land({ session: 's7', status: 'working' })
   await vi.waitFor(() =>
-    expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's7' }, expect.anything()),
+    expect(mutation).toHaveBeenLastCalledWith(stop, { session: 's7' }, expect.anything()),
   )
   expect(thread.ending.value).toBe('Stopped.')
 
@@ -75,7 +78,7 @@ it('shows only the latest ask, and stops an ask it replaced, closed, left or was
   scope.stop()
   leaving.land({ session: 's9', status: 'working' })
   await vi.waitFor(() =>
-    expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's9' }, expect.anything()),
+    expect(mutation).toHaveBeenLastCalledWith(stop, { session: 's9' }, expect.anything()),
   )
 })
 
@@ -106,18 +109,25 @@ it("says why a run ended: its loop cap, a stop, the server's refusal, or one pla
   mutation.mockClear()
   thread.retry()
   expect(mutation).toHaveBeenCalledExactlyOnceWith(
-    'ask',
+    ask,
     { node: 'doc1', question: 'Who pays?' },
     expect.anything(),
   )
   await vi.waitFor(() => expect(thread.latest.value?.answer).toBe('Ten'))
 
   const words = 'Ask a question of up to 2000 characters'
-  const refusal = { type: 'ValidationError', status: 417, message: words, fromServer: true }
+  const refusal = { type: 'DriveError', status: 400, message: words, fromServer: true }
   mutation.mockRejectedValueOnce(new TransportError(refusal))
   thread.ask('x'.repeat(2001))
   await vi.waitFor(() => expect(thread.ending.value).toBe(words))
   expect(thread.canRetry.value).toBe(false)
+
+  const fault = { type: 'RuntimeError', status: 500, message: 'Flow broke', fromServer: true }
+  mutation.mockRejectedValueOnce(new TransportError(fault))
+  thread.ask('Who signs?')
+  await vi.waitFor(() => expect(thread.refused.value).toBe(true))
+  expect(thread.ending.value).toBe("Flow couldn't finish this.")
+  expect(thread.canRetry.value).toBe(true)
 })
 
 it('keeps asking through a passing failure for a while, ends on a gone question, a broken answer or a server fault, and stops a run it gives up on', async () => {
@@ -137,7 +147,7 @@ it('keeps asking through a passing failure for a while, ends on a gone question,
   thread.ask('What does it cost?')
   await vi.advanceTimersByTimeAsync(5_000)
   expect(thread.ending.value).toBe(words)
-  expect(mutation).not.toHaveBeenCalledWith('stop', expect.anything(), expect.anything())
+  expect(mutation).not.toHaveBeenCalledWith(stop, expect.anything(), expect.anything())
 
   for (const failure of [new TransportError(fault), new Error('answer has no status')]) {
     query.mockRejectedValueOnce(failure)
@@ -156,6 +166,6 @@ it('keeps asking through a passing failure for a while, ends on a gone question,
   vi.useRealTimers()
   query.mockReset()
   expect(thread.latest.value?.status).toBe('failed')
-  expect(mutation.mock.calls).toEqual([['stop', { session: 's7' }, expect.anything()]])
+  expect(mutation.mock.calls).toEqual([[stop, { session: 's7' }, expect.anything()]])
   mutation.mockReset()
 })

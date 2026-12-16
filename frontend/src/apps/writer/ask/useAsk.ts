@@ -4,7 +4,13 @@ import { api, client, type OutputOf } from '@/api'
 import type { DocumentSession } from '@/apps/drive'
 import { refusalText } from '@/platform/feedback'
 import { translate as __ } from '@/platform/translation'
-import { isRefusal, isTransient } from '@/platform/transport'
+import {
+  isRefusal,
+  isTransient,
+  TransportError,
+  type MutationRef,
+  type Operation,
+} from '@/platform/transport'
 
 export type Asked = OutputOf<typeof api.writer.asks.get>
 
@@ -13,7 +19,7 @@ interface Thread {
   latest: ShallowRef<Asked | null>
   earlier: ShallowRef<Asked[]>
   refused: Ref<boolean>
-  refusal: ShallowRef<unknown>
+  said: Ref<string>
   stopped: Ref<boolean>
   again: ShallowRef<(() => Promise<void>) | null>
   sent: number
@@ -33,12 +39,20 @@ function ending(thread: Thread) {
     return __('This was too much for one ask. Try asking for something smaller.')
   }
 
-  return refusalText(thread.refusal.value, __("Flow couldn't finish this."))
+  return thread.said.value || __("Flow couldn't finish this.")
 }
 
 function canRetry(thread: Thread) {
-  const isPlain = !refusalText(thread.refusal.value, '')
-  return thread.refused.value && isPlain && !!thread.again.value
+  return thread.refused.value && !thread.said.value && !!thread.again.value
+}
+
+function said(error: unknown, operation: Operation) {
+  const isDeclared = error instanceof TransportError && operation.errors?.includes(error.type)
+  if (!isDeclared) {
+    return ''
+  }
+
+  return refusalText(error, '')
 }
 
 function newThread(session: DocumentSession): Thread {
@@ -47,7 +61,7 @@ function newThread(session: DocumentSession): Thread {
     latest: shallowRef(null),
     earlier: shallowRef([]),
     refused: ref(false),
-    refusal: shallowRef(null),
+    said: ref(''),
     stopped: ref(false),
     again: shallowRef(null),
     sent: 0,
@@ -83,9 +97,7 @@ function start(thread: Thread, question: string) {
   close(thread)
   thread.again.value = () => start(thread, question)
   const node = thread.session.nodeId
-  return send(thread, { session: '', question }, () =>
-    client.mutation(api.writer.asks.create, { node, question }, options(thread)),
-  )
+  return send(thread, { session: '', question }, api.writer.asks.create, { node, question })
 }
 
 function followUp(thread: Thread, question: string) {
@@ -94,13 +106,8 @@ function followUp(thread: Thread, question: string) {
 
   thread.again.value = null
   thread.earlier.value = [...thread.earlier.value, asked]
-  return send(thread, { session: asked.session, question }, () =>
-    client.mutation(
-      api.writer.asks.followUp,
-      { session: asked.session, question },
-      options(thread),
-    ),
-  )
+  const input = { session: asked.session, question }
+  return send(thread, input, api.writer.asks.followUp, input)
 }
 
 async function stop(thread: Thread) {
@@ -116,7 +123,7 @@ async function stop(thread: Thread) {
     await client.mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
   } catch (error) {
     if (sent === thread.sent) {
-      refuse(thread, error)
+      refuse(thread, said(error, api.writer.asks.stop))
     }
   }
 }
@@ -132,24 +139,25 @@ function close(thread: Thread) {
   thread.latest.value = null
   thread.earlier.value = []
   thread.refused.value = false
-  thread.refusal.value = null
+  thread.said.value = ''
   thread.stopped.value = false
   thread.again.value = null
 }
 
-async function send(
+async function send<Input>(
   thread: Thread,
   asking: Pick<Asked, 'session' | 'question'>,
-  begin: () => Promise<Asked>,
+  operation: MutationRef<Input, Asked>,
+  input: Input,
 ) {
   const sent = ++thread.sent
   clearTimeout(thread.timer)
   thread.refused.value = false
-  thread.refusal.value = null
+  thread.said.value = ''
   thread.stopped.value = false
   thread.latest.value = { ...asking, status: 'working', answer: null, places: [] }
   try {
-    const asked = await begin()
+    const asked = await client.mutation(operation, input, options(thread))
     if (sent !== thread.sent) {
       return halt(thread, asked)
     }
@@ -157,7 +165,7 @@ async function send(
     show(thread, sent, asked)
   } catch (error) {
     if (sent === thread.sent) {
-      refuse(thread, error)
+      refuse(thread, said(error, operation))
     }
   }
 }
@@ -191,12 +199,12 @@ async function poll(thread: Thread, sent: number, session: string, failures = 0)
     if (sent !== thread.sent) return
 
     if (isRefusal(error)) {
-      return refuse(thread, error)
+      return refuse(thread, said(error, api.writer.asks.get))
     }
 
     if (!isTransient(error) || failures === POLL_RETRIES) {
       end(thread, session)
-      return refuse(thread, null)
+      return refuse(thread, '')
     }
 
     const wait = POLL_MS * BACKOFF ** failures
@@ -204,12 +212,12 @@ async function poll(thread: Thread, sent: number, session: string, failures = 0)
   }
 }
 
-function refuse(thread: Thread, error: unknown) {
+function refuse(thread: Thread, words: string) {
   const asked = thread.latest.value
   if (asked) {
     thread.latest.value = { ...asked, status: 'failed' }
   }
 
   thread.refused.value = true
-  thread.refusal.value = error
+  thread.said.value = words
 }
