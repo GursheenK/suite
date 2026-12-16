@@ -8,6 +8,7 @@ from typing import Annotated
 import frappe
 from frappe import _
 from frappe.flow import Agent, ToolContext, tool
+from frappe.flow.lib.session import FlowServerDown
 
 from suite.writer import ask
 
@@ -67,3 +68,11 @@ def agents() -> list[Agent]:
 def start(node: str, question: str, session: str | None = None) -> str:
     """Ask `question` about `node` as the person, in their `session` or a new one, and answer its name."""
     raise ask.NotSupportedYet(_("Flow can't run a session for a Website User yet"))
+
+
+def stop(session: str) -> None:
+    """Stop the turn Flow is running in `session`."""
+    try:
+        frappe.get_doc("Flow Session", session).abort()
+    except FlowServerDown as down:
+        raise ask.FlowNotReady(_("Flow is not running. Try again in a minute.")) from down

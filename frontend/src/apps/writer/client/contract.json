@@ -1297,6 +1297,78 @@
       "bytes": false
     },
     {
+      "id": "ask_stop",
+      "kind": "mutation",
+      "publicName": "asks.stop",
+      "page": null,
+      "envelope": "data",
+      "method": "POST",
+      "path": "asks/{session}/stop",
+      "pathParams": [
+        "session"
+      ],
+      "query": null,
+      "body": null,
+      "output": {
+        "properties": {
+          "session": {
+            "title": "Session",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "working",
+              "answered",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session",
+          "status",
+          "question",
+          "answer",
+          "places"
+        ],
+        "title": "AskState",
+        "type": "object"
+      },
+      "errors": [
+        "DriveError",
+        "DriveNotFound",
+        "RateLimitExceededError",
+        "FlowNotReady"
+      ],
+      "entity": null,
+      "nodeParams": [],
+      "stream": false,
+      "bytes": false
+    },
+    {
       "id": "agent_guide",
       "kind": "query",
       "publicName": "agentGuide.read",

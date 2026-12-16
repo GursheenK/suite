@@ -399,6 +399,34 @@ const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, Ask
   loadValidators: async () => (await import('./validators')).operationAskFollowUp,
 }
 
+export type AskStopInput = { session: string }
+
+export type AskStopOutput = {
+  session: string
+  status: 'working' | 'answered' | 'failed'
+  question: string
+  answer: string | null
+  places: Array<string>
+}
+
+export type AskStopError =
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
+
+const operationAskStop: MutationRef<AskStopInput, AskStopOutput, AskStopError> = {
+  id: 'ask_stop',
+  owner: 'writer',
+  kind: 'mutation',
+  publicName: 'asks.stop',
+  method: 'POST',
+  path: 'asks/{session}/stop',
+  prefix: '/api/suite/writer/',
+  pathParams: ['session'],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
+  loadValidators: async () => (await import('./validators')).operationAskStop,
+}
+
 export type AgentGuideInput = Record<string, never>
 
 export type AgentGuideOutput = Blob
@@ -482,6 +510,7 @@ export const api = {
     create: operationAskStart,
     get: operationAskState,
     followUp: operationAskFollowUp,
+    stop: operationAskStop,
   },
   agentGuide: {
     read: operationAgentGuide,

@@ -196,6 +196,14 @@ def ask_follow_up(session: str, question: Given = None) -> ask.AskState:
     return ask.follow_up(session, text(question, "question"))
 
 
+@frappe.whitelist(methods=["POST"])
+@write_limit
+@refusing
+def ask_stop(session: str) -> ask.AskState:
+    """Stop Flow answering the person's question."""
+    return ask.stop(session)
+
+
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 @read_limit
 def agent_guide() -> Response:
@@ -300,6 +308,15 @@ ROUTES = (
         errors=ASK_ERRORS,
         kind="mutation",
         public_name="asks.followUp",
+    ),
+    Route(
+        "POST",
+        "asks/{session}/stop",
+        "ask_stop",
+        output=ask.AskState,
+        errors=(drive.DriveError, drive.DriveNotFound, frappe.RateLimitExceededError, ask.FlowNotReady),
+        kind="mutation",
+        public_name="asks.stop",
     ),
     Route(
         "GET",

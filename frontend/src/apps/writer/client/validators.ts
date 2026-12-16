@@ -11,6 +11,8 @@ import type {
   AskStartOutput,
   AskStateInput,
   AskStateOutput,
+  AskStopInput,
+  AskStopOutput,
   ConvertVersionInput,
   ConvertVersionOutput,
   DocumentCreateInput,
@@ -541,6 +543,40 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
         type: 'object',
       },
       'ask_follow_up output',
+    )
+  },
+}
+
+export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
+  validateInput(value: unknown): asserts value is AskStopInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: { session: { type: 'string' } },
+        required: ['session'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'ask_stop input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is AskStopOutput {
+    assertSchema(
+      value,
+      {
+        properties: {
+          session: { title: 'Session', type: 'string' },
+          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          question: { title: 'Question', type: 'string' },
+          answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
+          places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+        },
+        required: ['session', 'status', 'question', 'answer', 'places'],
+        title: 'AskState',
+        type: 'object',
+      },
+      'ask_stop output',
     )
   },
 }

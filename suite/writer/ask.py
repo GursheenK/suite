@@ -89,6 +89,13 @@ def follow_up(session: str, question: str) -> AskState:
     return state(session)
 
 
+def stop(session: str) -> AskState:
+    """Stop Flow answering in the person's own session, and answer where it stands."""
+    owned(session)
+    runtime().stop(session)
+    return state(session)
+
+
 def state(session: str) -> AskState:
     """Answer the latest question in the person's own session, and its answer once the run ends."""
     owned(session)

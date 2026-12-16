@@ -7,6 +7,7 @@ const effects = {
   convert_version: 'none',
   ask_start: 'none',
   ask_follow_up: { invalidates: ['ask_state'] },
+  ask_stop: { invalidates: ['ask_state'] },
 } as const
 
 export const registration: OwnerRegistration = {
