@@ -2333,9 +2333,15 @@ def _free_title(parent: str, title: str, *, exclude: str | None = None, for_upda
         return title
     stem, extension = os.path.splitext(title)
     suffix = 2
-    while _title_exists(parent, f"{stem} ({suffix}){extension}", exclude=exclude, for_update=for_update):
+    while _title_exists(parent, _numbered(stem, suffix, extension), exclude=exclude, for_update=for_update):
         suffix += 1
-    return f"{stem} ({suffix}){extension}"
+    return _numbered(stem, suffix, extension)
+
+
+def _numbered(stem: str, suffix: int, extension: str) -> str:
+    """Answer `stem (suffix)extension`, the stem cut so the title still fits its column."""
+    tail = f" ({suffix}){extension}"
+    return stem[: max(frappe.db.VARCHAR_LEN - len(tail), 0)] + tail
 
 
 def _title_exists(parent: str, title: str, *, exclude: str | None = None, for_update: bool = True) -> bool:
