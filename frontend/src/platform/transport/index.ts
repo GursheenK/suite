@@ -146,6 +146,7 @@ const RETRY_BACKOFF_FACTOR = 2
 const REQUEST_TIMEOUT_STATUS = 408
 const TOO_MANY_REQUESTS_STATUS = 429
 const MIN_CLIENT_ERROR_STATUS = 400
+const TRANSIENT_STATUSES = new Set([0, 408, 429, 502, 503, 504])
 export const MIN_SERVER_ERROR_STATUS = 500
 
 export interface BytesTransport extends Transport {
@@ -173,6 +174,10 @@ interface PreparedRequest {
 
 export function isTransientStatus(status: number): boolean {
   return status === REQUEST_TIMEOUT_STATUS || status === TOO_MANY_REQUESTS_STATUS
+}
+
+export function isTransient(cause: unknown): cause is TransportError {
+  return cause instanceof TransportError && TRANSIENT_STATUSES.has(cause.status)
 }
 
 export function isRefusal(error: unknown): boolean {
