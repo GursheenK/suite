@@ -1,4 +1,4 @@
-import { onScopeDispose, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
 
 import { api, client, type OutputOf } from '@/api'
 import type { DocumentSession } from '@/apps/drive'
@@ -12,7 +12,7 @@ interface Thread {
   session: DocumentSession
   latest: ShallowRef<Asked | null>
   earlier: ShallowRef<Asked[]>
-  refusal: Ref<string | null>
+  refused: Ref<boolean>
   stopped: Ref<boolean>
   kind: Ref<AskKind>
   offered: ShallowRef<Earlier | null>
@@ -21,7 +21,15 @@ interface Thread {
 
 const POLL_MS = 1_500
 
-export function failure() {
+function ending(thread: Thread) {
+  if (thread.stopped.value && !thread.refused.value) {
+    return __('Stopped.')
+  }
+
+  if (thread.latest.value?.status === 'capped') {
+    return __('Flow ran out of steps before it finished.')
+  }
+
   return __("Flow couldn't finish this.")
 }
 
@@ -30,7 +38,7 @@ export function useAsk(session: DocumentSession) {
     session,
     latest: shallowRef(null),
     earlier: shallowRef([]),
-    refusal: ref(null),
+    refused: ref(false),
     stopped: ref(false),
     kind: ref('ask'),
     offered: shallowRef(null),
@@ -40,7 +48,8 @@ export function useAsk(session: DocumentSession) {
   return {
     latest: thread.latest,
     earlier: thread.earlier,
-    refusal: thread.refusal,
+    refused: thread.refused,
+    ending: computed(() => ending(thread)),
     stopped: thread.stopped,
     kind: thread.kind,
     offered: thread.offered,
@@ -139,8 +148,8 @@ async function stop(thread: Thread) {
   thread.stopped.value = true
   try {
     await client.mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
-  } catch (error) {
-    refuse(thread, error)
+  } catch {
+    refuse(thread)
   }
 }
 
@@ -156,7 +165,7 @@ function close(thread: Thread) {
   clearTimeout(thread.timer)
   thread.latest.value = null
   thread.earlier.value = []
-  thread.refusal.value = null
+  thread.refused.value = false
   thread.stopped.value = false
   thread.kind.value = 'ask'
   thread.offered.value = null
@@ -169,7 +178,7 @@ async function send(
   start: () => Promise<Asked>,
 ) {
   clearTimeout(thread.timer)
-  thread.refusal.value = null
+  thread.refused.value = false
   thread.stopped.value = false
   thread.latest.value = {
     session,
@@ -184,8 +193,8 @@ async function send(
   }
   try {
     show(thread, await start())
-  } catch (error) {
-    refuse(thread, error)
+  } catch {
+    refuse(thread)
   }
 }
 
@@ -205,19 +214,16 @@ async function poll(thread: Thread, session: string) {
     if (thread.latest.value?.session === session) {
       show(thread, asked)
     }
-  } catch (error) {
-    refuse(thread, error)
+  } catch {
+    refuse(thread)
   }
 }
 
-function refuse(thread: Thread, error: unknown) {
+function refuse(thread: Thread) {
   const asked = thread.latest.value
   if (asked) {
     thread.latest.value = { ...asked, status: 'failed' }
   }
 
-  thread.refusal.value = failure()
-  if (error instanceof Error && error.message) {
-    thread.refusal.value = error.message
-  }
+  thread.refused.value = true
 }

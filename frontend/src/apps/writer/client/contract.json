@@ -1218,7 +1218,8 @@
             "enum": [
               "working",
               "answered",
-              "failed"
+              "failed",
+              "capped"
             ],
             "title": "Status",
             "type": "string"
@@ -1459,7 +1460,8 @@
             "enum": [
               "working",
               "answered",
-              "failed"
+              "failed",
+              "capped"
             ],
             "title": "Status",
             "type": "string"
@@ -1700,7 +1702,8 @@
             "enum": [
               "working",
               "answered",
-              "failed"
+              "failed",
+              "capped"
             ],
             "title": "Status",
             "type": "string"
@@ -2004,7 +2007,8 @@
             "enum": [
               "working",
               "answered",
-              "failed"
+              "failed",
+              "capped"
             ],
             "title": "Status",
             "type": "string"
@@ -2245,7 +2249,8 @@
             "enum": [
               "working",
               "answered",
-              "failed"
+              "failed",
+              "capped"
             ],
             "title": "Status",
             "type": "string"
@@ -2493,7 +2498,8 @@
             "enum": [
               "working",
               "answered",
-              "failed"
+              "failed",
+              "capped"
             ],
             "title": "Status",
             "type": "string"
@@ -2732,7 +2738,8 @@
             "enum": [
               "working",
               "answered",
-              "failed"
+              "failed",
+              "capped"
             ],
             "title": "Status",
             "type": "string"

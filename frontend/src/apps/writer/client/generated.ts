@@ -310,7 +310,7 @@ export type AskStartInput = { question: string; node: string }
 
 export type AskStartOutput = {
   session: string
-  status: 'working' | 'answered' | 'failed'
+  status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
   places: Array<string>
@@ -362,7 +362,7 @@ export type AskSumUpInput = { node: string }
 
 export type AskSumUpOutput = {
   session: string
-  status: 'working' | 'answered' | 'failed'
+  status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
   places: Array<string>
@@ -417,7 +417,7 @@ export type AskCatchUpInput = { node: string }
 
 export type AskCatchUpOutput = {
   session: string
-  status: 'working' | 'answered' | 'failed'
+  status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
   places: Array<string>
@@ -499,7 +499,7 @@ export type PresentationMakeInput = { node: string }
 
 export type PresentationMakeOutput = {
   session: string
-  status: 'working' | 'answered' | 'failed'
+  status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
   places: Array<string>
@@ -555,7 +555,7 @@ export type AskStateInput = { session: string }
 
 export type AskStateOutput = {
   session: string
-  status: 'working' | 'answered' | 'failed'
+  status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
   places: Array<string>
@@ -603,7 +603,7 @@ export type AskFollowUpInput = { question: string; session: string }
 
 export type AskFollowUpOutput = {
   session: string
-  status: 'working' | 'answered' | 'failed'
+  status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
   places: Array<string>
@@ -655,7 +655,7 @@ export type AskStopInput = { session: string }
 
 export type AskStopOutput = {
   session: string
-  status: 'working' | 'answered' | 'failed'
+  status: 'working' | 'answered' | 'failed' | 'capped'
   question: string
   answer: string | null
   places: Array<string>

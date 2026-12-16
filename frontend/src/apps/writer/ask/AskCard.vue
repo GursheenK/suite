@@ -53,12 +53,14 @@
       </span>
       <Button size="sm" :label="__('Stop')" @click="thread.stop()" />
     </div>
-    <p v-else-if="thread.refusal.value" class="text-p-sm text-ink-red-4" role="alert">
-      {{ thread.refusal.value }}
+    <p v-else-if="thread.refused.value" class="text-p-sm text-ink-red-4" role="alert">
+      {{ thread.ending.value }}
     </p>
-    <p v-else-if="thread.stopped.value" class="text-p-sm text-ink-gray-5">{{ __('Stopped.') }}</p>
+    <p v-else-if="thread.stopped.value" class="text-p-sm text-ink-gray-5">
+      {{ thread.ending.value }}
+    </p>
     <p v-else-if="presenting" class="text-p-sm text-ink-gray-8">
-      {{ failure() }}
+      {{ thread.ending.value }}
     </p>
     <template v-else-if="latest">
       <div v-if="caughtUp" class="flex flex-col gap-2">
@@ -156,7 +158,7 @@ import { computed, ref } from 'vue'
 import { toast } from '@/platform/feedback'
 import { translate as __ } from '@/platform/translation'
 
-import { failure, type AskThread } from './useAsk'
+import type { AskThread } from './useAsk'
 
 const props = defineProps<{ thread: AskThread; editor: Editor | null }>()
 const emit = defineEmits<{ openThread: [thread: string]; openComments: [] }>()
@@ -194,7 +196,7 @@ const steps = computed(() =>
   ),
 )
 const working = computed(() => latest.value?.status === 'working' && !props.thread.stopped.value)
-const answer = computed(() => latest.value?.answer || failure())
+const answer = computed(() => latest.value?.answer || props.thread.ending.value)
 const canFollowUp = computed(
   () => !!latest.value?.session && !working.value && props.thread.kind.value === 'ask',
 )

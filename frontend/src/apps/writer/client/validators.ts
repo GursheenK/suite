@@ -512,7 +512,11 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
         },
         properties: {
           session: { title: 'Session', type: 'string' },
-          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
@@ -602,7 +606,11 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
         },
         properties: {
           session: { title: 'Session', type: 'string' },
-          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
@@ -692,7 +700,11 @@ export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> 
         },
         properties: {
           session: { title: 'Session', type: 'string' },
-          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
@@ -825,7 +837,11 @@ export const operationPresentationMake: Validators<PresentationMakeInput, Presen
           },
           properties: {
             session: { title: 'Session', type: 'string' },
-            status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+            status: {
+              enum: ['working', 'answered', 'failed', 'capped'],
+              title: 'Status',
+              type: 'string',
+            },
             question: { title: 'Question', type: 'string' },
             answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
             places: { items: { type: 'string' }, title: 'Places', type: 'array' },
@@ -915,7 +931,11 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
         },
         properties: {
           session: { title: 'Session', type: 'string' },
-          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
@@ -1008,7 +1028,11 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
         },
         properties: {
           session: { title: 'Session', type: 'string' },
-          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },
@@ -1098,7 +1122,11 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
         },
         properties: {
           session: { title: 'Session', type: 'string' },
-          status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
           question: { title: 'Question', type: 'string' },
           answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
           places: { items: { type: 'string' }, title: 'Places', type: 'array' },

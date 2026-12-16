@@ -52,3 +52,23 @@ it('stops a running ask when the card closes', async () => {
 
   expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's2' }, expect.anything())
 })
+
+it('says why a run ended: its loop cap, a stop, or one plain sentence', async () => {
+  const thread = effectScope().run(() => useAsk(session))!
+  mutation.mockResolvedValueOnce({ session: 's3', status: 'capped', presentation: null })
+  thread.ask('What does it cost?')
+  await vi.waitFor(() => expect(thread.latest.value?.status).toBe('capped'))
+  expect(thread.ending.value).toBe('Flow ran out of steps before it finished.')
+
+  mutation.mockResolvedValueOnce({ session: 's4', status: 'working', presentation: null })
+  mutation.mockResolvedValueOnce({ session: 's4', status: 'working', presentation: null })
+  thread.ask('And the tax?')
+  await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s4'))
+  thread.stop()
+  expect(thread.ending.value).toBe('Stopped.')
+
+  mutation.mockRejectedValueOnce(new Error('Too many requests'))
+  thread.ask('Who pays?')
+  await vi.waitFor(() => expect(thread.refused.value).toBe(true))
+  expect(thread.ending.value).toBe("Flow couldn't finish this.")
+})

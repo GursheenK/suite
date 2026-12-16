@@ -72,7 +72,7 @@ class Presenting(TypedDict):
 
 class AskState(TypedDict):
     session: str
-    status: Literal["working", "answered", "failed"]
+    status: Literal["working", "answered", "failed", "capped"]
     question: str
     answer: str | None
     places: list[str]
@@ -121,22 +121,15 @@ def state(session: str) -> AskState:
     """Answer the latest question in the person's own session, and its answer once the run ends."""
     owned(session)
     frappe.cache.set_value(watched_key(session), True, expires_in_sec=WATCHED)
-    (run,) = frappe.get_all(
-        "Flow Run",
-        filters={"session": session},
-        fields=["status", "input", "output"],
-        order_by="creation desc",
-        limit=1,
-    )
-    status = STATUS.get(run.status, "failed")
+    run = latest_run(session)
     shown = frappe.cache.get_value(answer_key(session)) or {}
     answer = shown.get("answer")
-    if "answer" not in shown and status == "answered":
+    if "answer" not in shown and run.status == "answered":
         answer = run.output
 
     return {
         "session": session,
-        "status": status,
+        "status": run.status,
         "question": run.input,
         "answer": answer,
         "places": shown.get("places", []),
@@ -145,6 +138,29 @@ def state(session: str) -> AskState:
         "catch_up": shown.get("catch_up"),
         "presentation": shown.get("presentation"),
     }
+
+
+def latest_run(session: str) -> frappe._dict:
+    """Answer the session's latest run, its status as the card reads it."""
+    (run,) = frappe.get_all(
+        "Flow Run",
+        filters={"session": session},
+        fields=["status", "input", "output", "iterations"],
+        order_by="creation desc",
+        limit=1,
+    )
+    run.status = STATUS.get(run.status, "failed")
+    if run.status == "failed" and capped(session, run.iterations):
+        run.status = "capped"
+
+    return run
+
+
+def capped(session: str, iterations: int) -> bool:
+    """Answer whether a session's run used every loop its agent allows."""
+    agent = frappe.db.get_value("Flow Session", session, "agent")
+    cap = frappe.db.get_value("Flow Agent", agent, "max_iterations")
+    return bool(cap) and iterations >= cap
 
 
 def read(session: str) -> str:
