@@ -166,6 +166,7 @@ it('keeps asking through a passing failure for a while, ends on a gone question,
   vi.useRealTimers()
   query.mockReset()
   expect(thread.latest.value?.status).toBe('failed')
+  expect(thread.canRetry.value).toBe(true)
   expect(mutation.mock.calls).toEqual([[stop, { session: 's7' }, expect.anything()]])
   mutation.mockReset()
 })
