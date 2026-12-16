@@ -1,5 +1,7 @@
 """Deterministic lifecycle dispatch across the products bundled in Suite."""
 
+from collections.abc import Callable
+
 import frappe
 from frappe import _
 
@@ -44,6 +46,14 @@ def _run(label, func, *args, **kwargs):
         raise
 
 
+def run_or_log(label: str, func: Callable[[], None]) -> None:
+    """Run `func`, logging a failure so install and migrate carry on without it."""
+    try:
+        func()
+    except Exception:
+        frappe.log_error(title=f"suite.composition.lifecycle: {label} failed")
+
+
 def after_install():
     from suite.calendar.install import after_install as calendar_after_install
     from suite.content import ensure_tables as ensure_content_tables
@@ -75,9 +85,12 @@ def after_install():
 
 
 def after_sync() -> None:
-    """Allow the Suite roles to use MCP on new installs, once fixtures exist."""
+    """Allow the Suite roles to use MCP and Writer's asks on new installs, once fixtures exist."""
     from frappe.core.doctype.system_settings.system_settings import clear_system_settings_cache
 
+    from suite.writer.ask import allow_asks
+
+    run_or_log("writer.allow_asks", allow_asks)
     if not frappe.get_meta("System Settings").has_field("additional_mcp_roles"):
         return
 
@@ -110,6 +123,7 @@ def after_migrate():
     from suite.drive.install import index_group_membership
     from suite.mail.install import after_migrate as mail_after_migrate
     from suite.slides.install import seed_system_templates
+    from suite.writer.ask import allow_asks
 
     _run("mail.after_migrate", mail_after_migrate)
     _run("content.editors", content_editors)
@@ -118,6 +132,7 @@ def after_migrate():
     _run("drive.index_group_membership", index_group_membership)
     _run("drive.validate_content_registry", validate_content_registry)
     _run("slides.seed_system_templates", seed_system_templates)
+    run_or_log("writer.allow_asks", allow_asks)
 
 
 def after_app_install(app_name=None):
