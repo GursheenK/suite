@@ -260,6 +260,20 @@
         </CommandPaletteItem>
       </CommandPaletteGroup>
 
+      <CommandPaletteGroup v-if="flowAsk" :label="__('Ask')">
+        <CommandPaletteItem :value="flowAsk">
+          <template #prefix>
+            <span class="mr-3 flex size-4 shrink-0 items-center justify-center text-ink-gray-7">
+              <span class="lucide-sparkles size-4" aria-hidden="true" />
+            </span>
+          </template>
+          {{ __('Ask Flow: {0}', [flowAsk.question]) }}
+          <template #suffix>
+            <span class="text-p-xs text-ink-gray-5">{{ __('About {0}', [flowAsk.about]) }}</span>
+          </template>
+        </CommandPaletteItem>
+      </CommandPaletteGroup>
+
       <CommandPaletteGroup v-if="navigationMode && remainingApps.length" :label="__('Navigate')">
         <CommandPaletteItem v-for="item in remainingApps" :key="item.area.id" :value="item">
           <template #prefix>
@@ -396,8 +410,15 @@ interface MailSearchPageItem {
   resultType: 'mail-search-page'
 }
 
+interface FlowAskItem {
+  resultType: 'flow-ask'
+  question: string
+  about: string
+}
+
 type PaletteItem =
   | MailSearchPageItem
+  | FlowAskItem
   | ContentResult
   | CalendarSearchResultItem
   | MailResult
@@ -752,6 +773,20 @@ const filteredCommands = computed(() => {
     .sort((a, b) => commandRank(a) - commandRank(b))
 })
 
+const flowAsk = computed<FlowAskItem | null>(() => {
+  const question = query.value.trim()
+  if (!root.paletteAsk || navigationMode.value || question.length < minimumQueryLength) {
+    return null
+  }
+
+  return { resultType: 'flow-ask', question, about: root.paletteAsk.about }
+})
+
+function askFlow(item: FlowAskItem) {
+  root.paletteAsk?.run(item.question)
+  root.paletteOpen = false
+}
+
 function commandRank(command: PaletteCommand) {
   if (/-(new|create|compose|start|schedule|upload)(-|$)/.test(command.id)) return 0
   if (command.id.includes('settings') || command.id.includes('theme')) return 2
@@ -771,6 +806,7 @@ function enterHint(value: unknown) {
     if (item.resultType === 'mail-contact') return 'to choose contact'
     if (item.resultType === 'mail-filter-suggestion') return 'to apply filter'
     if (item.resultType === 'calendar-event') return 'to view event'
+    if (item.resultType === 'flow-ask') return 'to ask Flow'
   }
   if ('run' in item) {
     const label = 'label' in item ? String(item.label) : 'command'
@@ -1013,6 +1049,11 @@ async function selectItem(value: CommandPaletteValue, event: CommandPaletteSelec
   if ('resultType' in item && item.resultType === 'mail-recent-search') {
     event.preventDefault()
     restoreMailSearch(item)
+    return
+  }
+
+  if ('resultType' in item && item.resultType === 'flow-ask') {
+    askFlow(item)
     return
   }
   if ('resultType' in item && item.resultType === 'mail-search-page') {
