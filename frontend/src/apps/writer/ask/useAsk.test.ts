@@ -120,7 +120,9 @@ it("says why a run ended: its loop cap, a stop, the server's refusal, or one pla
   mutation.mockResolvedValueOnce({ session: 's5', kind: 'ask', status: 'capped' })
   thread.ask('What does it cost?')
   await vi.waitFor(() => expect(thread.latest.value?.status).toBe('capped'))
-  expect(thread.ending.value).toBe('Flow ran out of steps before it finished.')
+  expect(thread.ending.value).toBe(
+    'This was too much for one ask. Try asking for something smaller.',
+  )
 
   mutation.mockResolvedValueOnce({ session: 's6', kind: 'ask', status: 'working' })
   mutation.mockResolvedValueOnce({ session: 's6', kind: 'ask', status: 'working' })

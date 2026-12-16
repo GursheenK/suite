@@ -32,7 +32,7 @@ function ending(thread: Thread) {
   }
 
   if (thread.latest.value?.status === 'capped') {
-    return __('Flow ran out of steps before it finished.')
+    return __('This was too much for one ask. Try asking for something smaller.')
   }
 
   return refusalText(thread.refusal.value, __("Flow couldn't finish this."))
