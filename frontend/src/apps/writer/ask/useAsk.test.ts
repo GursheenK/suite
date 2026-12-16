@@ -156,7 +156,7 @@ it("says why a run ended: its loop cap, a stop, the server's refusal, or one pla
   expect(thread.canRetry.value).toBe(false)
 })
 
-it('keeps asking through a passing failure for a while, and ends on a gone question, a broken answer or a server fault', async () => {
+it('keeps asking through a passing failure for a while, ends on a gone question, a broken answer or a server fault, and stops a run it gives up on', async () => {
   vi.useFakeTimers()
   const thread = effectScope().run(() => useAsk(session))!
   const dropped = { type: 'NetworkError', status: 0, message: 'Failed to fetch' }
@@ -165,7 +165,7 @@ it('keeps asking through a passing failure for a while, and ends on a gone quest
   const fault = { type: 'InternalError', status: 500, message: 'Traceback', fromServer: true }
   const busy = { type: 'ServiceUnavailable', status: 503, message: 'Busy' }
   const working = { session: 's7', kind: 'ask', status: 'working' }
-  mutation.mockResolvedValue(working)
+  mutation.mockReset().mockResolvedValue(working)
   query.mockResolvedValue(working)
   query.mockRejectedValueOnce(new TransportError(dropped))
   query.mockResolvedValueOnce(working)
@@ -173,6 +173,7 @@ it('keeps asking through a passing failure for a while, and ends on a gone quest
   thread.ask('What does it cost?')
   await vi.advanceTimersByTimeAsync(5_000)
   expect(thread.ending.value).toBe(words)
+  expect(mutation).not.toHaveBeenCalledWith('stop', expect.anything(), expect.anything())
 
   for (const failure of [new TransportError(fault), new Error('answer has no status')]) {
     query.mockRejectedValueOnce(failure)
@@ -186,9 +187,11 @@ it('keeps asking through a passing failure for a while, and ends on a gone quest
 
   query.mockRejectedValue(new TransportError(busy))
   thread.ask('Who pays?')
+  mutation.mockClear()
   await vi.advanceTimersByTimeAsync(5 * 60_000)
   vi.useRealTimers()
   query.mockReset()
-  mutation.mockReset()
   expect(thread.latest.value?.status).toBe('failed')
+  expect(mutation.mock.calls).toEqual([['stop', { session: 's7' }, expect.anything()]])
+  mutation.mockReset()
 })

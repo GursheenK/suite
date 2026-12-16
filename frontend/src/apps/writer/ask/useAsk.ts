@@ -225,9 +225,11 @@ function halt(thread: Thread, asked: Asked, told = false) {
   if (!asked.session || asked.status !== 'working' || (asked.kind === 'presentation' && !told))
     return
 
-  client
-    .mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
-    .catch(() => null)
+  end(thread, asked.session)
+}
+
+function end(thread: Thread, session: string) {
+  client.mutation(api.writer.asks.stop, { session }, options(thread)).catch(() => null)
 }
 
 function show(thread: Thread, sent: number, asked: Asked) {
@@ -253,6 +255,7 @@ async function poll(thread: Thread, sent: number, session: string, failures = 0)
     }
 
     if (!isTransient(error) || failures === POLL_RETRIES) {
+      end(thread, session)
       return refuse(thread, null)
     }
 
