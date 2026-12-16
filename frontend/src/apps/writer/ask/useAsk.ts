@@ -49,7 +49,7 @@ export function useAsk(session: DocumentSession) {
     sent: 0,
     halted: 0,
   }
-  onScopeDispose(() => clearTimeout(thread.timer))
+  onScopeDispose(() => close(thread))
 
   return {
     latest: thread.latest,

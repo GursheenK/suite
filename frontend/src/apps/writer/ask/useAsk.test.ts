@@ -58,8 +58,9 @@ it('makes a presentation at once, offers the earlier one first, and makes none o
   expect(thread.latest.value).toBeNull()
 })
 
-it('shows only the latest ask, and stops an ask it replaced, closed or was told to stop once its session lands', async () => {
-  const thread = effectScope().run(() => useAsk(session))!
+it('shows only the latest ask, and stops an ask it replaced, closed, left or was told to stop once its session lands', async () => {
+  const scope = effectScope()
+  const thread = scope.run(() => useAsk(session))!
   const first = held()
   mutation.mockReturnValueOnce(first.promise)
   thread.ask('What does it cost?')
@@ -103,6 +104,15 @@ it('shows only the latest ask, and stops an ask it replaced, closed or was told 
     expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's7' }, expect.anything()),
   )
   expect(thread.ending.value).toBe('Stopped.')
+
+  const leaving = held()
+  mutation.mockReturnValueOnce(leaving.promise)
+  thread.ask('When is it due?')
+  scope.stop()
+  leaving.land({ session: 's9', kind: 'ask', status: 'working' })
+  await vi.waitFor(() =>
+    expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's9' }, expect.anything()),
+  )
 })
 
 it("says why a run ended: its loop cap, a stop, the server's refusal, or one plain sentence", async () => {
