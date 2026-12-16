@@ -189,17 +189,21 @@ def since_last_visit(principals: Principals, node: str) -> dict:
     )
     if row and row.previous_opened_at:
         since = row.previous_opened_at
-        return {"since": since, "first": False, **after_last_seen(principals.user, node, since)}
+        return {
+            "since": since,
+            "first": False,
+            **after_last_seen(principals.user, node, since, row.opened_at),
+        }
 
     first = bool(row) and time_diff_in_seconds(row.opened_at, row.creation) < VISIT_GAP_SECONDS
     return {"since": None, "first": first, "before": None, "editors": [], "comments": 0}
 
 
-def after_last_seen(user: str, node: str, since: datetime) -> dict:
-    """Answer the version `user` last saw of `node`, the later of the one at `since` and their own, and what others did after."""
+def after_last_seen(user: str, node: str, since: datetime, opened: datetime) -> dict:
+    """Answer the version `user` last saw of `node`, the later of the one at `since` and their own before `opened`, and what others did after."""
     seen = frappe.db.get_value(
         "Drive Node Version",
-        {"node": node, "actor": user, "creation": (">", since)},
+        [["node", "=", node], ["actor", "=", user], ["creation", ">", since], ["creation", "<", opened]],
         ["seq", "creation"],
         order_by="seq desc",
         as_dict=True,
