@@ -15,6 +15,7 @@ export interface PaletteCommand {
 }
 
 export interface PaletteCommandGroup {
+  label?: string
   commands: PaletteCommand[]
 }
 

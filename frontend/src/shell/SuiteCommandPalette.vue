@@ -186,9 +186,9 @@
         </CommandPaletteItem>
       </CommandPaletteGroup>
 
-      <CommandPaletteGroup v-if="filteredCommands.length" :label="__('Suggested')">
+      <CommandPaletteGroup v-for="group in commandGroups" :key="group.label" :label="group.label">
         <CommandPaletteItem
-          v-for="command in filteredCommands"
+          v-for="command in group.commands"
           :key="command.id"
           :value="command"
           :disabled="command.disabled"
@@ -778,6 +778,25 @@ const filteredCommands = computed(() => {
           .includes(normalizedQuery.value),
     )
     .sort((a, b) => commandRank(a) - commandRank(b))
+})
+
+const commandGroups = computed(() => {
+  const groups = root.paletteGroups.flatMap(({ label, commands }) => {
+    const ids = new Set(commands.map((command) => command.id))
+    const shown = filteredCommands.value.filter((command) => ids.has(command.id))
+    if (!label || !shown.length) {
+      return []
+    }
+
+    return [{ label, commands: shown }]
+  })
+  const labelled = new Set(groups.flatMap((group) => group.commands))
+  const suggested = filteredCommands.value.filter((command) => !labelled.has(command))
+  if (suggested.length) {
+    groups.push({ label: __('Suggested'), commands: suggested })
+  }
+
+  return groups
 })
 
 const flowAsk = computed<FlowAskItem | null>(() => {

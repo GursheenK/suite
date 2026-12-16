@@ -374,7 +374,7 @@ const flowGroups = computed<PaletteCommandGroup[]>(() => {
     commands.push({ id: 'writer-sum-up', label: sumUp, icon: 'lucide-sparkles', run: thread.sumUp })
   }
 
-  return [{ commands }]
+  return [{ label: __('This document'), commands }]
 })
 const withdrawFlowGroups = root.registerPaletteGroups('writer-flow', flowGroups)
 
