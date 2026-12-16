@@ -8,6 +8,7 @@ from typing import TypedDict
 
 import frappe
 from frappe import _
+from frappe.database.database import savepoint
 
 from suite import drive, slides
 from suite.writer import ask
@@ -64,11 +65,13 @@ def sections(session: str) -> str:
 def show(session: str, points: list[list[str]]) -> dict:
     """Make the session's presentation, once: a title slide, then a slide of points for each top heading."""
     node = ask.owned(session, (ask.PRESENT,))
-    try:
+    claim = None
+    with savepoint(catch=frappe.UniqueValidationError):
         claim = frappe.get_doc({"doctype": ask.MADE, "session": session, "document": node}).insert(
             ignore_permissions=True
         )
-    except frappe.UniqueValidationError:
+
+    if not claim:
         return {"made": True}
 
     ask.keep(session, {"answer": None, "presentation": {"step": "making", "node": None}})
