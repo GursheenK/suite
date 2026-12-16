@@ -7,6 +7,7 @@ summary of it as it is now.
 """
 
 import base64
+import contextlib
 import difflib
 import gzip
 import json
@@ -22,6 +23,7 @@ from suite import drive
 from suite.content.logged import record_prefix
 from suite.writer import ask
 from suite.writer.content import converter
+from suite.writer.drive import _read_bounded, _version_payload
 
 SHOWN = 5
 STALE = timedelta(days=90)
@@ -93,17 +95,15 @@ def last_visit(node: str) -> dict:
 
 
 def version_markdown(node: str, seq: int) -> str:
-    """Answer one version of a Writer document as Markdown."""
-    raw = drive.read_version(node, seq).read()
+    """Answer one version of a Writer document as Markdown, refusing one too large to hold."""
+    with contextlib.closing(drive.read_version(node, seq)) as stream:
+        raw = _read_bounded(stream)
+
     if raw.startswith(record_prefix("writer")):
         state = gzip.decompress(base64.b64decode(json.loads(raw)["state"]))
         return converter.markdown_of(state, [])
 
-    text = raw.decode("utf-8")
-    if text.startswith("{"):
-        text = json.loads(text)["html"]
-
-    return html2text(text)
+    return html2text(_version_payload(raw)["html"])
 
 
 def changed(before: str, after: str) -> str:

@@ -1,3 +1,5 @@
+import io
+import json
 import sys
 from itertools import product
 from types import SimpleNamespace
@@ -9,6 +11,7 @@ from suite import drive
 from suite.drive._core.access import grant
 from suite.drive._core.principals import Principals
 from suite.writer import ask, catch_up, summary
+from suite.writer import drive as writer_drive
 from suite.writer.content.tests.support import OUTSIDER, READER, WRITER, CheckpointCase
 
 DOC = "# Launch plan\n\n## Price\n\nThe org plan costs $50 a month.\n\n## Who pays\n\nThe org.\n"
@@ -160,3 +163,21 @@ class TestAsk(CheckpointCase):
             catch_up.changed(before, after),
             'Under "Price":\n- Removed: Ten dollars.\n+ Added: Twenty dollars.',
         )
+
+    def test_a_catch_up_reads_a_kept_version_in_each_format_and_refuses_one_too_large(self):
+        envelope = {
+            "schema": "writer-document/1",
+            "content": "AAA=",
+            "html": "<p>Ten dollars.</p>",
+            "collab": 1,
+        }
+        kept = [json.dumps(envelope).encode(), b"<p>Old words.</p>", b"<p>Too long to hold.</p>"]
+        with patch.object(drive, "read_version", side_effect=[io.BytesIO(raw) for raw in kept]):
+            read = [catch_up.version_markdown(self.node, seq).strip() for seq in (1, 2)]
+            with (
+                patch.object(writer_drive, "MAX_VERSION_BYTES", 10),
+                self.assertRaises(writer_drive.VersionTooLarge),
+            ):
+                catch_up.version_markdown(self.node, 3)
+
+        self.assertEqual(read, ["Ten dollars.", "Old words."])
