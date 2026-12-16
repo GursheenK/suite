@@ -1,7 +1,4 @@
-"""Run Writer's agents on Flow, the agent runtime Frappe ships as `frappe.flow`.
-
-Only the `flow_agents` hook and `suite.writer.ask` load this, so Suite works with no Flow.
-"""
+"""Run Writer's agents on Flow, the agent runtime Frappe ships as `frappe.flow`."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
