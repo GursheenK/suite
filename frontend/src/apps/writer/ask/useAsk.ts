@@ -19,6 +19,7 @@ interface Thread {
   stopped: Ref<boolean>
   offered: ShallowRef<Earlier | null>
   sent: number
+  halted: number
   timer?: ReturnType<typeof setTimeout>
 }
 
@@ -46,6 +47,7 @@ export function useAsk(session: DocumentSession) {
     stopped: ref(false),
     offered: shallowRef(null),
     sent: 0,
+    halted: 0,
   }
   onScopeDispose(() => clearTimeout(thread.timer))
 
@@ -140,11 +142,14 @@ function followUp(thread: Thread, question: string) {
 
 async function stop(thread: Thread) {
   const asked = thread.latest.value
-  if (!asked?.session) return
+  if (!asked) return
 
+  thread.halted = thread.sent
   const sent = ++thread.sent
   clearTimeout(thread.timer)
   thread.stopped.value = true
+  if (!asked.session) return
+
   try {
     await client.mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
   } catch (error) {
@@ -193,7 +198,7 @@ async function send(
   try {
     const asked = await begin()
     if (sent !== thread.sent) {
-      return halt(thread, asked)
+      return halt(thread, asked, sent === thread.halted)
     }
 
     show(thread, sent, asked)
@@ -204,8 +209,9 @@ async function send(
   }
 }
 
-function halt(thread: Thread, asked: Asked) {
-  if (!asked.session || asked.status !== 'working' || asked.kind === 'presentation') return
+function halt(thread: Thread, asked: Asked, told = false) {
+  if (!asked.session || asked.status !== 'working' || (asked.kind === 'presentation' && !told))
+    return
 
   client
     .mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
