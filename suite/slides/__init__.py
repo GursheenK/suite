@@ -32,11 +32,11 @@ def create_deck(parent: str, title: str, slides: list[list[dict]]) -> str:
     return node
 
 
-def create_outline(parent: str, title: str, sections: list[tuple[str, list[str]]]) -> str:
-    """Create a presentation in `parent` on the default template: a title slide, then one of points a section."""
+def create_outline(parent: str, name: str, title: str, sections: list[tuple[str, list[str]]]) -> str:
+    """Create presentation `name` in `parent` on the default template: a title slide, then one of points a section."""
     from suite.slides.content import agent
 
     slides = [{"layout": TITLE_LAYOUT, "texts": [title]}]
     slides.extend({"layout": POINTS_LAYOUT, "texts": [heading, points]} for heading, points in sections)
-    node, _rev = agent.create(parent, title[: agent.TITLE_MAX], slides, deduplicate_title=True)
+    node, _rev = agent.create(parent, name[: agent.TITLE_MAX], slides, deduplicate_title=True)
     return node

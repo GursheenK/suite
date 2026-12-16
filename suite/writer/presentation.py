@@ -73,7 +73,7 @@ def show(session: str, points: list[list[str]]) -> dict:
     headings = top_headings(ask.markdown(node)) or [title]
     outline = [(heading, written(points, at)) for at, heading in enumerate(headings)]
     user = frappe.session.user
-    presentation = slides.create_outline(drive.ensure_personal_root(user), title, outline)
+    presentation = slides.create_outline(drive.ensure_personal_root(user), named(title), title, outline)
     frappe.get_doc({"doctype": MADE, "document": node, "presentation": presentation}).insert(
         ignore_permissions=True
     )
@@ -82,6 +82,12 @@ def show(session: str, points: list[list[str]]) -> dict:
         drive.notify_user(user, _("Your presentation {0} is ready").format(title), node=presentation)
 
     return {"made": True, "slides": len(outline) + 1}
+
+
+def named(title: str) -> str:
+    """Name the presentation of a document titled `title`, cut so the name fits a Drive title."""
+    words = _("{0} presentation")
+    return words.format(title[: frappe.db.VARCHAR_LEN - len(words.format(""))])
 
 
 def presenting(session: str) -> ask.Presenting | None:
