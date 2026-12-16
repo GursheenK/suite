@@ -10,12 +10,11 @@ from typing import Annotated
 import frappe
 from frappe import _
 from frappe.flow import Agent, ToolContext, tool
-from frappe.flow.doctype.flow_session.flow_session import FlowSession
 from frappe.flow.lib.session import FlowServerDown, new_session, sync_with_retry
 
 from suite.writer import ask, catch_up, presentation, summary
 
-TITLE_MAX = 200
+TITLE_MAX = 140
 
 ASK_INSTRUCTIONS = """\
 You answer one question about one Writer document: the one the person has open.
@@ -191,23 +190,21 @@ def agents() -> list[Agent]:
     return found
 
 
-def start(agent: str, node: str, question: str, session: str | None = None) -> str:
-    """Ask `agent` `question` about `node` as the person, in their `session` or a new one, and answer its name."""
+def start(agent: str, node: str, question: str) -> str:
+    """Ask `agent` `question` about `node` as the person, in a new session titled `question`, and answer its name."""
     with reached():
-        flow_session = opened(agent, question, session)
+        flow_session = new_session(agent, title=question[:TITLE_MAX])
         flow_session.chat(question, reference_doctype=ask.NODE, reference_name=node)
 
     return flow_session.name
 
 
-def opened(agent: str, question: str, session: str | None) -> FlowSession:
-    """Answer the person's `session`, caught up with Flow's server, or a new one with `agent` titled `question`."""
-    if not session:
-        return new_session(agent, title=question[:TITLE_MAX])
-
-    flow_session = frappe.get_doc("Flow Session", session)
-    sync_with_retry(flow_session)
-    return flow_session
+def follow(session: str, node: str, question: str) -> None:
+    """Ask `question` about `node` as the person, in their `session`, caught up with Flow's server first."""
+    with reached():
+        flow_session = frappe.get_doc("Flow Session", session)
+        sync_with_retry(flow_session)
+        flow_session.chat(question, reference_doctype=ask.NODE, reference_name=node)
 
 
 def stop(session: str) -> None:
@@ -218,8 +215,10 @@ def stop(session: str) -> None:
 
 @contextmanager
 def reached() -> Iterator[None]:
-    """Refuse as not ready while Flow's server is down."""
+    """Refuse as not ready while Flow's server is down, or while Flow refuses the person its agent or model."""
     try:
         yield
     except FlowServerDown as down:
         raise ask.FlowNotReady(_("Flow is not running. Try again in a minute.")) from down
+    except frappe.PermissionError as refused:
+        raise ask.FlowNotReady(_("Flow is not set up on this site")) from refused

@@ -1,14 +1,4 @@
-"""Ask Flow about the open Writer document, as the person asking, and answer the state the page polls.
-
-Each Suite agent on Flow, Ask, Sum up the comments, Catch me up and Make a presentation, starts, stops and
-answers its state here.
-
-People stay Website Users. Suite User reads Flow's agents and models and holds no rights on Flow
-Sessions or Runs, so Flow's own API refuses them: Suite checks the person owns the chat and can read its
-document, then starts and continues it as them, and Flow runs the tools as the session's owner. Its state
-is answered here, to its owner only. Someone else's session, or one on a document the person can no longer
-read, is not found.
-"""
+"""Ask Flow about the open Writer document, as the person asking, and answer the state the page polls."""
 
 import importlib
 import importlib.util
@@ -18,7 +8,7 @@ from typing import Literal, TypedDict
 
 import frappe
 from frappe import _
-from frappe.permissions import add_permission, update_permission_property
+from frappe.permissions import add_permission
 
 from suite import drive
 from suite.writer.content import EDITOR
@@ -85,25 +75,29 @@ class AskState(TypedDict):
 
 
 def allow_asks() -> None:
-    """Let Suite User read Flow's agents and models to ask as themselves, once Frappe ships Flow."""
-    if not frappe.db.exists("DocType", "Flow Session"):
+    """Let Suite User read Flow's agents and models to ask as themselves, once Frappe ships Flow, leaving a read an admin took away."""
+    if not frappe.db.exists("DocType", "Flow Agent"):
         return
 
     for doctype in FLOW_READS:
-        if not frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": ROLE, "permlevel": 0}):
+        if not frappe.db.exists(
+            "Custom DocPerm", {"parent": doctype, "role": ROLE, "permlevel": 0, "if_owner": 0}
+        ):
             add_permission(doctype, ROLE)
-
-        update_permission_property(doctype, ROLE, 0, "read", 1)
 
 
 def ready(agent: str = AGENT) -> bool:
-    """Answer whether `agent` can run here: Frappe ships Flow, Flow has a model, and the agent is on."""
+    """Answer whether the person can run `agent` here: Frappe ships Flow, Flow has a model, and the agent is on for them."""
     if importlib.util.find_spec("frappe.flow") is None:
         return False
 
     from frappe.flow import is_enabled
 
-    return is_enabled() and bool(frappe.db.get_value("Flow Agent", agent, "enabled"))
+    return (
+        is_enabled()
+        and bool(frappe.db.get_value("Flow Agent", agent, "enabled"))
+        and frappe.has_permission("Flow Agent", "read", agent)
+    )
 
 
 def ask(node: str, question: str) -> AskState:
@@ -120,7 +114,7 @@ def follow_up(session: str, question: str) -> AskState:
     node = owned(session, (AGENT,))
     flow = runtime()
     frappe.cache.delete_value(answer_key(session))
-    flow.start(AGENT, node, question, session)
+    flow.follow(session, node, question)
     return state(session)
 
 

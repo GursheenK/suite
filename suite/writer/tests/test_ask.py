@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
+from frappe.permissions import update_permission_property
 
 from suite import drive
 from suite.drive._core.access import grant
@@ -30,7 +31,7 @@ class TestAsk(CheckpointCase):
         self.started: list[str] = []
         self.sent: list[str] = []
         self.stopped: list[str] = []
-        flow = SimpleNamespace(start=self.start, stop=self.stopped.append)
+        flow = SimpleNamespace(start=self.start, follow=self.follow, stop=self.stopped.append)
         for patched in (
             patch.object(ask, "runtime", return_value=flow),
             patch.object(ask, "markdown", return_value=DOC),
@@ -38,11 +39,10 @@ class TestAsk(CheckpointCase):
             patched.start()
             self.addCleanup(patched.stop)
 
-    def start(self, agent: str, node: str, question: str, session: str | None = None) -> str:
-        if session:
-            self.sent.append(question)
-            return session
+    def follow(self, session: str, node: str, question: str) -> None:
+        self.sent.append(question)
 
+    def start(self, agent: str, node: str, question: str) -> str:
         session = frappe.generate_hash(length=10)
         now = frappe.utils.now()
         stamps = {"owner": frappe.session.user, "creation": now, "modified": now}
@@ -274,9 +274,6 @@ class TestAskAsThePerson(CheckpointCase):
         if not frappe.db.table_exists("Flow Session"):
             self.skipTest("needs a Frappe that ships Flow")
 
-        from frappe.flow.daemon.client import DaemonClient
-        from frappe.flow.tests.test_fake_daemon import FakeDaemon
-
         from suite.writer import flow
 
         self.node = self.new_document()
@@ -284,15 +281,7 @@ class TestAskAsThePerson(CheckpointCase):
             self.addCleanup(frappe.clear_cache, doctype=doctype)
 
         self.addCleanup(frappe.db.rollback)
-        for patched in (
-            patch.dict(frappe.local.conf, {"flow_server_secret": "site-token"}),
-            patch("frappe.flow.lib.model.resolve_provider_credentials", return_value={}),
-            patch.object(DaemonClient, "for_site", return_value=FakeDaemon()),
-            patch.object(ask, "ready", return_value=True),
-        ):
-            patched.start()
-            self.addCleanup(patched.stop)
-
+        self.daemon = self.fake_flow_server()
         frappe.set_user("Administrator")
         model = {"title": "Ask as the person", "model_id": "openai/gpt-4o-mini", "enabled": 1}
         self.model = frappe.get_doc({"doctype": "Flow Model", **model}).insert().name
@@ -302,31 +291,53 @@ class TestAskAsThePerson(CheckpointCase):
         ask.allow_asks()
         frappe.set_user(WRITER)
 
-    def test_a_website_user_asks_and_follows_up_through_suite_while_flow_refuses_them_their_chat(self):
+    def fake_flow_server(self):
+        from frappe.flow.daemon.client import DaemonClient
+        from frappe.flow.tests.test_fake_daemon import FakeDaemon
+
+        daemon = FakeDaemon()
+        self.enterContext(patch.dict(frappe.local.conf, {"flow_server_secret": "site-token"}))
+        self.enterContext(patch("frappe.flow.lib.model.resolve_provider_credentials", return_value={}))
+        self.enterContext(patch("frappe.flow.is_enabled", return_value=True))
+        self.enterContext(patch.object(DaemonClient, "for_site", return_value=daemon))
+        return daemon
+
+    def test_a_website_user_asks_follows_up_and_stops_through_suite_while_flow_refuses_them_their_chat(self):
+        from frappe.api import v1
         from frappe.flow import api
 
         session = ask.ask(self.node, "What does it cost?")["session"]
         followed = ask.follow_up(session, "And who pays?")
         self.assertEqual((followed["status"], followed["question"]), ("working", "And who pays?"))
-        self.assertEqual(frappe.get_all("Flow Run", {"session": session}, pluck="owner"), [WRITER, WRITER])
+        ask.stop(session)
+        self.assertIn(("abort", session), self.daemon.calls)
+        runs = frappe.get_all("Flow Run", {"session": session}, pluck="owner")
+        self.assertEqual(runs, [WRITER, WRITER])
         self.assertEqual(frappe.db.get_value("Flow Session", session, "owner"), WRITER)
         self.assertEqual(frappe.db.get_value("User", WRITER, "user_type"), "Website User")
+        run = frappe.db.get_value("Flow Run", {"session": session})
         calls = {
-            "create_session": lambda: api.create_session(ask.AGENT),
-            "run": lambda: api.run(session, "Anything else?"),
-            "set_model": lambda: api.set_model(session, self.model),
-            "entries": lambda: api.entries(session),
+            "create_session": ("Flow Session", lambda: api.create_session(ask.AGENT)),
+            "run": ("Flow Session", lambda: api.run(session, "Anything else?")),
+            "set_model": ("Flow Session", lambda: api.set_model(session, self.model)),
+            "entries": ("Flow Session", lambda: api.entries(session)),
+            "list sessions": ("Flow Session", lambda: v1.document_list("Flow Session")),
+            "read session": ("Flow Session", lambda: v1.read_doc("Flow Session", session)),
+            "list runs": ("Flow Run", lambda: v1.document_list("Flow Run")),
+            "read run": ("Flow Run", lambda: v1.read_doc("Flow Run", run)),
         }
-        refused: list[str] = []
-        for name, call in calls.items():
+        refused: dict[str, str] = {}
+        for name, (doctype, call) in calls.items():
+            frappe.flags.error_message = None
             try:
                 call()
-            except frappe.PermissionError:
-                refused.append(name)
+            except frappe.PermissionError as error:
+                said = f"{error} {frappe.flags.error_message}"
+                refused[name] = doctype if doctype in said else said
 
-        self.assertEqual(refused, list(calls))
+        self.assertEqual(refused, {name: doctype for name, (doctype, _call) in calls.items()})
 
-    def test_the_setup_run_twice_adds_two_reads_beside_flow_s_own_rows_and_without_them_a_start_is_refused(
+    def test_the_setup_adds_two_reads_beside_flow_s_own_rows_keeps_one_switched_off_and_without_them_asks_are_not_ready(
         self,
     ):
         frappe.set_user("Administrator")
@@ -355,12 +366,43 @@ class TestAskAsThePerson(CheckpointCase):
             ],
         )
 
-        frappe.db.delete("Custom DocPerm", {"role": "Suite User", "parent": ("in", FLOW)})
-        for doctype in FLOW:
-            frappe.clear_cache(doctype=doctype)
+        frappe.set_user(WRITER)
+        session = ask.ask(self.node, "What does it cost?")["session"]
+        frappe.set_user("Administrator")
+        frappe.db.delete("Custom DocPerm", {"role": "Suite User", "parent": "Flow Model"})
+        frappe.clear_cache(doctype="Flow Model")
+        frappe.set_user(WRITER)
+        self.assertTrue(ask.ready())
+        for refused in (
+            lambda: ask.follow_up(session, "And who pays?"),
+            lambda: ask.ask(self.node, "Who pays?"),
+        ):
+            with self.assertRaises(ask.FlowNotReady):
+                refused()
 
+        frappe.set_user("Administrator")
+        update_permission_property("Flow Agent", "Suite User", 0, "read", 0)
+        ask.allow_asks()
+        frappe.clear_cache(doctype="Flow Agent")
+        frappe.set_user(WRITER)
+        self.assertFalse(ask.ready())
+        sessions = frappe.db.count("Flow Session")
+        with self.assertRaises(ask.FlowNotReady):
+            ask.ask(self.node, "Who pays?")
+
+        self.assertEqual(frappe.db.count("Flow Session"), sessions)
+
+    def test_an_agent_given_a_role_the_person_lacks_is_hidden_from_them(self):
+        from frappe.api import v1
+
+        frappe.set_user("Administrator")
+        agent = frappe.get_doc("Flow Agent", ask.SUM_UP)
+        agent.append("roles", {"role": "Flow User"})
+        agent.save()
         frappe.set_user(WRITER)
         with self.assertRaises(frappe.PermissionError):
-            ask.ask(self.node, "What does it cost?")
+            v1.read_doc("Flow Agent", ask.SUM_UP)
 
-        self.assertFalse(frappe.db.exists("Flow Session", {"owner": WRITER, "title": "What does it cost?"}))
+        agents = frappe.get_list("Flow Agent", pluck="name")
+        self.assertIn(ask.AGENT, agents)
+        self.assertNotIn(ask.SUM_UP, agents)
