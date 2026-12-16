@@ -16,10 +16,10 @@ import {
 import { readMaxFileSize } from '@/platform/boot'
 import { useSession } from '@/platform/session'
 import { translate as __ } from '@/platform/translation'
-import { TransportError, type PlatformError } from '@/platform/transport'
+import { isPassingFailure, TransportError, type PlatformError } from '@/platform/transport'
 
 import { formatBytes } from '../../internal/format'
-import { isTransient, online, pause } from '../network'
+import { online, pause } from '../network'
 import { sha256 } from './checksum'
 import { createUploadRecords, type UploadRecord, type UploadRecords } from './records'
 import {
@@ -465,7 +465,7 @@ export function createUploadQueue(options: UploadQueueOptions = {}) {
       return true
     } catch (cause) {
       signal.throwIfAborted()
-      if (isTransient(cause)) return false
+      if (isPassingFailure(cause)) return false
       throw cause
     }
   }
@@ -566,7 +566,7 @@ export function createUploadQueue(options: UploadQueueOptions = {}) {
     signal: AbortSignal,
   ): Promise<FolderOutcome | null> {
     const existing = await findChild(parent, title, signal).catch((cause: unknown) => {
-      if (signal.aborted || isTransient(cause)) throw cause
+      if (signal.aborted || isPassingFailure(cause)) throw cause
       return null
     })
     signal.throwIfAborted()
@@ -590,7 +590,7 @@ export function createUploadQueue(options: UploadQueueOptions = {}) {
       } catch (cause) {
         if (signal.aborted || mayHaveCreated(cause)) folder.unsure = title
         if (signal.aborted) throw cause
-        if (!isTransient(cause)) return { error: platformError(cause) }
+        if (!isPassingFailure(cause)) return { error: platformError(cause) }
         if (now() - retries.since >= RETRY_FOR_MS) throw cause
         await pause(cause.retryAfterMs ?? backoff(retries.count++), signal, { wake: true })
       }
@@ -675,14 +675,14 @@ export function createUploadQueue(options: UploadQueueOptions = {}) {
       job.signal.throwIfAborted()
       return applyFolderOutcome(job, outcome)
     } catch (cause) {
-      if (job.signal.aborted || !isTransient(cause)) throw cause
+      if (job.signal.aborted || !isPassingFailure(cause)) throw cause
       fail(job, folderWaitingText())
       return false
     }
   }
 
   async function reconnect(job: Job, cause: unknown): Promise<boolean> {
-    if (job.signal.aborted || !isTransient(cause)) return false
+    if (job.signal.aborted || !isPassingFailure(cause)) return false
     const { entry } = job
     const retries = (job.retries ??= { since: now(), offlineMs: 0, count: 0 })
     if (job.session && entry.sent === entry.size) job.finishLost = true
@@ -713,7 +713,7 @@ export function createUploadQueue(options: UploadQueueOptions = {}) {
       return true
     } catch (cause) {
       const error = platformError(cause)
-      if (isTransient(cause)) throw cause
+      if (isPassingFailure(cause)) throw cause
       if (!isSessionGone(error)) {
         fail(job, error.message)
         return false
@@ -882,7 +882,7 @@ export function createUploadQueue(options: UploadQueueOptions = {}) {
 
   async function settleRefusal(job: Job, cause: unknown): Promise<boolean> {
     if (job.signal.aborted) return false
-    if (isTransient(cause)) throw cause
+    if (isPassingFailure(cause)) throw cause
     const error = platformError(cause)
     const { entry } = job
     if (error.type === 'DriveFileTooLarge') {
@@ -1245,7 +1245,7 @@ export function isFinishing(entry: UploadEntry): boolean {
 }
 
 function failureText(cause: unknown): string {
-  if (isTransient(cause) && cause.status === 0)
+  if (isPassingFailure(cause) && cause.status === 0)
     return __('Connection lost. Check your connection and retry.')
   if (isProxyRefusal(cause)) return __('The server refused this upload.')
   return platformError(cause).message
@@ -1263,7 +1263,7 @@ function folderAt(pending: ReadonlyMap<string, PendingFolder>, path: string): Pe
 }
 
 function mayHaveCreated(cause: unknown): boolean {
-  return isTransient(cause) && (cause.status === 0 || cause.status >= 500)
+  return isPassingFailure(cause) && (cause.status === 0 || cause.status >= 500)
 }
 
 function freshJob(): Pick<

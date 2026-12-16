@@ -6,13 +6,13 @@ import type { DriveNode } from '@/apps/drive/client/types'
 import { toast, type ToastId } from '@/platform/feedback'
 import { useSession } from '@/platform/session'
 import { translate as __ } from '@/platform/translation'
-import { TransportError } from '@/platform/transport'
+import { isPassingFailure, TransportError } from '@/platform/transport'
 
 import { attachmentName } from '../internal/filename'
 import { formatBytes } from '../internal/format'
 import { MAX_BATCH_NODES } from './batches'
 import { subject } from './changeToast'
-import { isTransient, online, pause } from './network'
+import { online, pause } from './network'
 
 export type DriveDownload = DownloadGetOutput
 
@@ -162,7 +162,7 @@ async function pollPatiently(
       setConnected(true)
       failures = 0
     } catch (cause) {
-      if (signal.aborted || !isTransient(cause)) throw cause
+      if (signal.aborted || !isPassingFailure(cause)) throw cause
       setConnected(false)
       failures += 1
     }
