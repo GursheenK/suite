@@ -200,6 +200,16 @@ def keep(session: str, shown: dict) -> None:
     frappe.cache.set_value(answer_key(session), shown, expires_in_sec=DAY)
 
 
+def remember(session: str, names: list[str]) -> None:
+    """Keep the names a session's agent was given numbered, in order, for a day."""
+    frappe.cache.set_value(read_key(session), names, expires_in_sec=DAY)
+
+
+def remembered(session: str) -> list[str]:
+    """Answer the names a session's agent was given numbered, in order."""
+    return frappe.cache.get_value(read_key(session)) or []
+
+
 def asked(question: str) -> str:
     """Answer the question trimmed, refusing an empty or overlong one."""
     question = question.strip()
@@ -252,6 +262,11 @@ def runtime(agent: str = AGENT) -> ModuleType:
 def answer_key(session: str) -> str:
     """Name the cache key that keeps a session's latest answer."""
     return f"suite:writer:ask-answer:{session}"
+
+
+def read_key(session: str) -> str:
+    """Name the cache key that keeps what a session's agent was given numbered."""
+    return f"suite:writer:ask-read:{session}"
 
 
 def watched_key(session: str) -> str:

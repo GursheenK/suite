@@ -93,7 +93,7 @@ class TestAsk(CheckpointCase):
 
         self.assertEqual(self.started, [])
 
-    def test_a_summary_lines_every_open_thread_the_askers_first_and_shows_seven(self):
+    def test_a_summary_lines_each_thread_flow_read_by_name_the_askers_first_and_shows_seven(self):
         threads: list[dict] = []
         for number in range(1, 10):
             said = {"author": "Ana", "text": f"Point {number}", "mentions": []}
@@ -102,6 +102,9 @@ class TestAsk(CheckpointCase):
         threads[8]["comments"].append({"author": "Ben", "text": "Over to you", "mentions": [WRITER]})
         with patch.object(drive, "open_threads", return_value=threads):
             asked = summary.sum_up(self.node)
+            summary.comments(asked["session"])
+
+        with patch.object(drive, "open_threads", return_value=threads[1:]):
             summary.show(asked["session"], ["9: Ben needs you", "2) Ana wants a date", "12: Not a thread"])
 
         finished = {"status": "Completed", "output": "I summed up nine threads."}
@@ -111,15 +114,15 @@ class TestAsk(CheckpointCase):
             [(line["thread"], line["line"], line["waiting"]) for line in summed["threads"]],
             [
                 ("t9", "Ben needs you", True),
-                ("t1", "Point 1", False),
                 ("t2", "Ana wants a date", False),
                 ("t3", "Point 3", False),
                 ("t4", "Point 4", False),
                 ("t5", "Point 5", False),
                 ("t6", "Point 6", False),
+                ("t7", "Point 7", False),
             ],
         )
-        self.assertEqual((summed["more"], summed["answer"]), (2, None))
+        self.assertEqual((summed["more"], summed["answer"]), (1, None))
 
     def test_a_catch_up_links_lines_to_headings_shows_five_and_sums_up_a_visit_over_90_days_old(self):
         long_ago = frappe.utils.add_days(frappe.utils.now_datetime(), -91)

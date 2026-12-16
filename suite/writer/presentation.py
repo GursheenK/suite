@@ -52,7 +52,9 @@ def make(node: str) -> ask.AskState:
 def sections(session: str) -> str:
     """Answer a session's document for Flow to read, with its top headings numbered first."""
     text = ask.markdown(ask.owned(session, (ask.PRESENT,)))
-    numbered = [f"{number}. {heading}" for number, heading in enumerate(top_headings(text), 1)]
+    headings = top_headings(text)
+    ask.remember(session, headings)
+    numbered = [f"{number}. {heading}" for number, heading in enumerate(headings, 1)]
     if not presenting(session):
         ask.keep(session, {"answer": None, "presentation": {"step": "writing", "node": None}})
 
@@ -71,7 +73,7 @@ def show(session: str, points: list[list[str]]) -> dict:
 
     ask.keep(session, {"answer": None, "presentation": {"step": "making", "node": None}})
     title = drive.get_node(node)["title"]
-    headings = top_headings(ask.markdown(node)) or [title]
+    headings = ask.remembered(session) or [title]
     outline = [(heading, written(points, at)) for at, heading in enumerate(headings)]
     user = frappe.session.user
     presentation = slides.create_outline(drive.ensure_personal_root(user), named(title), title, outline)

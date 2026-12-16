@@ -25,8 +25,10 @@ def sum_up(node: str) -> ask.AskState:
 
 def comments(session: str) -> str:
     """Answer the open threads a session sums up, numbered, as its owner reads them."""
+    threads = drive.open_threads(ask.owned(session, (ask.SUM_UP,)))
+    ask.remember(session, [thread["name"] for thread in threads])
     lines: list[str] = []
-    for number, thread in enumerate(drive.open_threads(ask.owned(session, (ask.SUM_UP,))), 1):
+    for number, thread in enumerate(threads, 1):
         lines.append(f"\nThread {number}")
         lines.extend(f"{said['author']}: {said['text']}" for said in thread["comments"])
 
@@ -36,14 +38,15 @@ def comments(session: str) -> str:
 def show(session: str, lines: list[str]) -> dict:
     """Keep a session's summary for its page: a line for every open thread, the person's mentions first."""
     threads = drive.open_threads(ask.owned(session, (ask.SUM_UP,)))
-    written = written_lines(lines, len(threads))
+    names = ask.remembered(session)
+    written = {names[number - 1]: line for number, line in written_lines(lines, len(names)).items()}
     summed: list[ask.SummedThread] = []
-    for number, thread in enumerate(threads, 1):
+    for thread in threads:
         said = thread["comments"]
         summed.append(
             {
                 "thread": thread["name"],
-                "line": written.get(number) or said[0]["text"],
+                "line": written.get(thread["name"]) or said[0]["text"],
                 "waiting": any(frappe.session.user in comment["mentions"] for comment in said),
             }
         )
