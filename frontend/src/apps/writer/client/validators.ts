@@ -5,6 +5,14 @@ import { assertSchema } from '@/platform/transport/schema'
 import type {
   AgentGuideInput,
   AgentGuideOutput,
+  AskFollowUpInput,
+  AskFollowUpOutput,
+  AskStartInput,
+  AskStartOutput,
+  AskStateInput,
+  AskStateOutput,
+  AskStopInput,
+  AskStopOutput,
   ConvertVersionInput,
   ConvertVersionOutput,
   DocumentCreateInput,
@@ -15,6 +23,8 @@ import type {
   DocumentSettingsOutput,
   DocumentWriteInput,
   DocumentWriteOutput,
+  FlowStatusInput,
+  FlowStatusOutput,
   OldBodyInput,
   OldBodyOutput,
 } from './generated'
@@ -406,6 +416,183 @@ export const operationDocumentWrite: Validators<DocumentWriteInput, DocumentWrit
         type: 'object',
       },
       'document_write output',
+    )
+  },
+}
+
+export const operationFlowStatus: Validators<FlowStatusInput, FlowStatusOutput> = {
+  validateInput(value: unknown): asserts value is FlowStatusInput {
+    assertSchema(
+      value,
+      { type: 'object', properties: {}, required: [], additionalProperties: false, $defs: {} },
+      'flow_status input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is FlowStatusOutput {
+    assertSchema(
+      value,
+      {
+        properties: { ready: { title: 'Ready', type: 'boolean' } },
+        required: ['ready'],
+        title: 'FlowStatus',
+        type: 'object',
+      },
+      'flow_status output',
+    )
+  },
+}
+
+export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
+  validateInput(value: unknown): asserts value is AskStartInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: { question: { title: 'Question', type: 'string' }, node: { type: 'string' } },
+        required: ['question', 'node'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'ask_start input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is AskStartOutput {
+    assertSchema(
+      value,
+      {
+        properties: {
+          session: { title: 'Session', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
+          question: { title: 'Question', type: 'string' },
+          answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
+          places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+        },
+        required: ['session', 'status', 'question', 'answer', 'places'],
+        title: 'AskState',
+        type: 'object',
+      },
+      'ask_start output',
+    )
+  },
+}
+
+export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
+  validateInput(value: unknown): asserts value is AskStateInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: { session: { type: 'string' } },
+        required: ['session'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'ask_state input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is AskStateOutput {
+    assertSchema(
+      value,
+      {
+        properties: {
+          session: { title: 'Session', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
+          question: { title: 'Question', type: 'string' },
+          answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
+          places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+        },
+        required: ['session', 'status', 'question', 'answer', 'places'],
+        title: 'AskState',
+        type: 'object',
+      },
+      'ask_state output',
+    )
+  },
+}
+
+export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutput> = {
+  validateInput(value: unknown): asserts value is AskFollowUpInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: {
+          question: { title: 'Question', type: 'string' },
+          session: { type: 'string' },
+        },
+        required: ['question', 'session'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'ask_follow_up input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is AskFollowUpOutput {
+    assertSchema(
+      value,
+      {
+        properties: {
+          session: { title: 'Session', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
+          question: { title: 'Question', type: 'string' },
+          answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
+          places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+        },
+        required: ['session', 'status', 'question', 'answer', 'places'],
+        title: 'AskState',
+        type: 'object',
+      },
+      'ask_follow_up output',
+    )
+  },
+}
+
+export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
+  validateInput(value: unknown): asserts value is AskStopInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: { session: { type: 'string' } },
+        required: ['session'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'ask_stop input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is AskStopOutput {
+    assertSchema(
+      value,
+      {
+        properties: {
+          session: { title: 'Session', type: 'string' },
+          status: {
+            enum: ['working', 'answered', 'failed', 'capped'],
+            title: 'Status',
+            type: 'string',
+          },
+          question: { title: 'Question', type: 'string' },
+          answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
+          places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+        },
+        required: ['session', 'status', 'question', 'answer', 'places'],
+        title: 'AskState',
+        type: 'object',
+      },
+      'ask_stop output',
     )
   },
 }

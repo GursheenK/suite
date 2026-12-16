@@ -271,6 +271,138 @@ const operationDocumentWrite: MutationRef<
   loadValidators: async () => (await import('./validators')).operationDocumentWrite,
 }
 
+export type FlowStatusInput = Record<string, never>
+
+export type FlowStatusOutput = { ready: boolean }
+
+export type FlowStatusError = 'RateLimitExceededError'
+
+const operationFlowStatus: QueryRef<FlowStatusInput, FlowStatusOutput, FlowStatusError> = {
+  id: 'flow_status',
+  owner: 'writer',
+  kind: 'query',
+  publicName: 'flow.status',
+  method: 'GET',
+  path: 'flow-status',
+  prefix: '/api/suite/writer/',
+  pathParams: [],
+  nodeParams: [],
+  entity: null,
+  errors: ['RateLimitExceededError'],
+  loadValidators: async () => (await import('./validators')).operationFlowStatus,
+}
+
+export type AskStartInput = { question: string; node: string }
+
+export type AskStartOutput = {
+  session: string
+  status: 'working' | 'answered' | 'failed' | 'capped'
+  question: string
+  answer: string | null
+  places: Array<string>
+}
+
+export type AskStartError =
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
+
+const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartError> = {
+  id: 'ask_start',
+  owner: 'writer',
+  kind: 'mutation',
+  publicName: 'asks.create',
+  method: 'POST',
+  path: 'documents/{node}/asks',
+  prefix: '/api/suite/writer/',
+  pathParams: ['node'],
+  nodeParams: ['node'],
+  entity: null,
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
+  loadValidators: async () => (await import('./validators')).operationAskStart,
+}
+
+export type AskStateInput = { session: string }
+
+export type AskStateOutput = {
+  session: string
+  status: 'working' | 'answered' | 'failed' | 'capped'
+  question: string
+  answer: string | null
+  places: Array<string>
+}
+
+export type AskStateError = 'DriveError' | 'DriveNotFound' | 'RateLimitExceededError'
+
+const operationAskState: QueryRef<AskStateInput, AskStateOutput, AskStateError> = {
+  id: 'ask_state',
+  owner: 'writer',
+  kind: 'query',
+  publicName: 'asks.get',
+  method: 'GET',
+  path: 'asks/{session}',
+  prefix: '/api/suite/writer/',
+  pathParams: ['session'],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError'],
+  loadValidators: async () => (await import('./validators')).operationAskState,
+}
+
+export type AskFollowUpInput = { question: string; session: string }
+
+export type AskFollowUpOutput = {
+  session: string
+  status: 'working' | 'answered' | 'failed' | 'capped'
+  question: string
+  answer: string | null
+  places: Array<string>
+}
+
+export type AskFollowUpError =
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
+
+const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, AskFollowUpError> = {
+  id: 'ask_follow_up',
+  owner: 'writer',
+  kind: 'mutation',
+  publicName: 'asks.followUp',
+  method: 'POST',
+  path: 'asks/{session}/questions',
+  prefix: '/api/suite/writer/',
+  pathParams: ['session'],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
+  loadValidators: async () => (await import('./validators')).operationAskFollowUp,
+}
+
+export type AskStopInput = { session: string }
+
+export type AskStopOutput = {
+  session: string
+  status: 'working' | 'answered' | 'failed' | 'capped'
+  question: string
+  answer: string | null
+  places: Array<string>
+}
+
+export type AskStopError =
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
+
+const operationAskStop: MutationRef<AskStopInput, AskStopOutput, AskStopError> = {
+  id: 'ask_stop',
+  owner: 'writer',
+  kind: 'mutation',
+  publicName: 'asks.stop',
+  method: 'POST',
+  path: 'asks/{session}/stop',
+  prefix: '/api/suite/writer/',
+  pathParams: ['session'],
+  nodeParams: [],
+  entity: null,
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
+  loadValidators: async () => (await import('./validators')).operationAskStop,
+}
+
 export type AgentGuideInput = Record<string, never>
 
 export type AgentGuideOutput = Blob
@@ -346,6 +478,15 @@ export const api = {
     create: operationDocumentCreate,
     write: operationDocumentWrite,
     oldBody: operationOldBody,
+  },
+  flow: {
+    status: operationFlowStatus,
+  },
+  asks: {
+    create: operationAskStart,
+    get: operationAskState,
+    followUp: operationAskFollowUp,
+    stop: operationAskStop,
   },
   agentGuide: {
     read: operationAgentGuide,
