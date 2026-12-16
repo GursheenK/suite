@@ -1,6 +1,7 @@
 """Drive activity, recents, favourites, and notification workflows."""
 
 from collections.abc import Iterable, Mapping, Sequence
+from datetime import datetime
 from typing import Any, Literal, get_args
 from uuid import uuid4
 
@@ -177,27 +178,41 @@ def visit(principals: Principals, node: str) -> str:
 
 
 def since_last_visit(principals: Principals, node: str) -> dict:
-    """Answer the caller's visit to a node before this one, and what others did to it after."""
+    """Answer the caller's visit to a node before this one, and what others did after they last saw it."""
     _require_person(principals)
     _authorized_node(principals, node)
     since = frappe.db.get_value("Drive Recent", {"user": principals.user, "node": node}, "previous_opened_at")
     if not since:
         return {"since": None, "before": None, "editors": [], "comments": 0}
 
-    after = {"node": node, "creation": (">", since)}
+    return {"since": since, **after_last_seen(principals.user, node, since)}
+
+
+def after_last_seen(user: str, node: str, since: datetime) -> dict:
+    """Answer the version `user` last saw of `node`, the later of the one at `since` and their own, and what others did after."""
+    seen = frappe.db.get_value(
+        "Drive Node Version",
+        {"node": node, "actor": user, "creation": (">", since)},
+        ["seq", "creation"],
+        order_by="seq desc",
+        as_dict=True,
+    ) or frappe._dict(
+        seq=frappe.db.get_value(
+            "Drive Node Version", {"node": node, "creation": ("<=", since)}, "seq", order_by="seq desc"
+        ),
+        creation=since,
+    )
+    after = {"node": node, "creation": (">", seen.creation)}
     actors = frappe.get_all(
         "Drive Node Version",
-        filters={**after, "actor": ("!=", principals.user)},
+        filters={**after, "actor": ("!=", user)},
         pluck="actor",
         order_by="seq desc",
     )
     return {
-        "since": since,
-        "before": frappe.db.get_value(
-            "Drive Node Version", {"node": node, "creation": ("<=", since)}, "seq", order_by="seq desc"
-        ),
+        "before": seen.seq,
         "editors": [get_fullname(actor) for actor in dict.fromkeys(actors)],
-        "comments": frappe.db.count("Drive Comment", {**after, "author": ("!=", principals.user)}),
+        "comments": frappe.db.count("Drive Comment", {**after, "author": ("!=", user)}),
     }
 
 

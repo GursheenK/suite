@@ -1,8 +1,9 @@
 """Catch the person up on a Writer document: what others changed since their last visit, saving nothing.
 
-Drive keeps the visit before this one. The version just before it, made into Markdown, is compared with
-the document as it stands, and Flow writes up to five lines from the changed parts. A person who never
-opened the document, or last did over 90 days ago, gets a short summary of it as it is now.
+Drive keeps the visit before this one. The version the person last saw, the one just before that visit or
+their own latest, made into Markdown, is compared with the document as it stands, and Flow writes up to
+five lines from the changed parts. A person with no earlier visit, or one over 90 days ago, gets a short
+summary of it as it is now.
 """
 
 import base64
