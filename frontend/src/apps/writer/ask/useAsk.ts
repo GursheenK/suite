@@ -4,6 +4,7 @@ import { api, client, type OutputOf } from '@/api'
 import type { DocumentSession } from '@/apps/drive'
 import { refusalText } from '@/platform/feedback'
 import { translate as __ } from '@/platform/translation'
+import { isRefusal } from '@/platform/transport'
 
 export type Asked = OutputOf<typeof api.writer.asks.get>
 export type AskKind = Asked['kind']
@@ -227,9 +228,13 @@ async function poll(thread: Thread, sent: number, session: string) {
       show(thread, sent, asked)
     }
   } catch (error) {
-    if (sent === thread.sent) {
-      refuse(thread, error)
+    if (sent !== thread.sent) return
+
+    if (isRefusal(error)) {
+      return refuse(thread, error)
     }
+
+    thread.timer = setTimeout(() => void poll(thread, sent, session), POLL_MS)
   }
 }
 

@@ -114,3 +114,20 @@ it("says why a run ended: its loop cap, a stop, the server's refusal, or one pla
   thread.ask('x'.repeat(2001))
   await vi.waitFor(() => expect(thread.ending.value).toBe(words))
 })
+
+it('keeps asking through a dropped connection, and ends on a question that is gone', async () => {
+  vi.useFakeTimers()
+  const thread = effectScope().run(() => useAsk(session))!
+  const dropped = { type: 'NetworkError', status: 0, message: 'Failed to fetch' }
+  const words = 'That question was not found'
+  const gone = { type: 'DriveNotFound', status: 404, message: words, fromServer: true }
+  mutation.mockResolvedValueOnce({ session: 's7', kind: 'ask', status: 'working' })
+  query.mockRejectedValueOnce(new TransportError(dropped))
+  query.mockResolvedValueOnce({ session: 's7', kind: 'ask', status: 'working' })
+  query.mockRejectedValueOnce(new TransportError(gone))
+  thread.ask('What does it cost?')
+  await vi.advanceTimersByTimeAsync(5_000)
+  vi.useRealTimers()
+
+  expect(thread.ending.value).toBe(words)
+})
