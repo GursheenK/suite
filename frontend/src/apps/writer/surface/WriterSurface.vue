@@ -988,7 +988,6 @@ onBeforeUnmount(() => {
       <AskCard
         v-if="canAsk"
         :thread="thread"
-        :about="session.title.value"
         :editor="askEditor"
         @open-thread="openThreadInPanel"
         @open-comments="openComments"

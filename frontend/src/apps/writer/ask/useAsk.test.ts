@@ -9,7 +9,12 @@ import { useAsk } from './useAsk'
 const { query, mutation } = vi.hoisted(() => ({ query: vi.fn(), mutation: vi.fn() }))
 vi.mock('@/platform/translation', () => ({ translate: (text: string) => text }))
 vi.mock('@/api', () => ({
-  api: { writer: { presentations: { earlier: 'earlier', create: 'create' } } },
+  api: {
+    writer: {
+      asks: { create: 'ask', stop: 'stop' },
+      presentations: { earlier: 'earlier', create: 'create' },
+    },
+  },
   client: { query, mutation },
 }))
 
@@ -35,4 +40,15 @@ it('makes a presentation at once, and offers the earlier one before making anoth
   await vi.waitFor(() => expect(mutation).toHaveBeenCalledTimes(2))
   expect(mutation).toHaveBeenLastCalledWith('create', { node: 'doc1' }, expect.anything())
   expect(thread.offered.value).toBeNull()
+})
+
+it('stops a running ask when the card closes', async () => {
+  mutation.mockResolvedValue({ session: 's2', status: 'working', presentation: null })
+  const thread = effectScope().run(() => useAsk(session))!
+  thread.ask('What does it cost?')
+  await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s2'))
+
+  thread.close()
+
+  expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's2' }, expect.anything())
 })

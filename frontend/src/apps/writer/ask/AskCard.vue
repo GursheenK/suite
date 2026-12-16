@@ -49,7 +49,7 @@
         </li>
       </ol>
       <span v-else class="text-p-sm text-ink-gray-5" role="status">
-        {{ __('Reading {0}…', [about]) }}
+        {{ __('Thinking…') }}
       </span>
       <Button size="sm" :label="__('Stop')" @click="thread.stop()" />
     </div>
@@ -158,7 +158,7 @@ import { translate as __ } from '@/platform/translation'
 
 import { failure, type AskThread } from './useAsk'
 
-const props = defineProps<{ thread: AskThread; about: string; editor: Editor | null }>()
+const props = defineProps<{ thread: AskThread; editor: Editor | null }>()
 const emit = defineEmits<{ openThread: [thread: string]; openComments: [] }>()
 const RECENT: Intl.DateTimeFormatOptions = { weekday: 'long', hour: 'numeric', minute: '2-digit' }
 const OLDER: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', hour: 'numeric' }

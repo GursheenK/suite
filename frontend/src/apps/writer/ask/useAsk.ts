@@ -145,6 +145,14 @@ async function stop(thread: Thread) {
 }
 
 function close(thread: Thread) {
+  const asked = thread.latest.value
+  const running = asked?.status === 'working' && !thread.stopped.value
+  if (asked?.session && running && thread.kind.value !== 'presentation') {
+    client
+      .mutation(api.writer.asks.stop, { session: asked.session }, options(thread))
+      .catch(() => null)
+  }
+
   clearTimeout(thread.timer)
   thread.latest.value = null
   thread.earlier.value = []
