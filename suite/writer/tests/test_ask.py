@@ -241,7 +241,7 @@ class TestAskAsThePerson(CheckpointCase):
 
     def test_a_switched_off_model_hides_asks_and_refuses_them_as_not_ready(self):
         frappe.set_user("Administrator")
-        frappe.db.set_value("Flow Model", self.model, "enabled", 0)
+        frappe.db.set_value("Flow Model", frappe.db.get_value("Flow Agent", ask.AGENT, "model"), "enabled", 0)
         frappe.set_user(WRITER)
         self.assertFalse(ask.ready())
         with self.assertRaises(ask.FlowNotReady):
