@@ -137,7 +137,7 @@ def key(block: str) -> str:
 
 def under(found: list[str], end: int) -> str:
     """Name the heading the block before `end` sits under, as Flow should write it."""
-    headings = [match[1] for match in map(ask.HEADING.match, found[:end]) if match]
+    headings = [match[2] for match in map(ask.HEADING.match, found[:end]) if match]
     if not headings:
         return "the top, before any heading"
 

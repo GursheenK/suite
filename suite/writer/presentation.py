@@ -4,7 +4,6 @@ Flow writes the points. Suite makes a title slide with the document's title, the
 heading, on the default template. The person is told on the page, or in their inbox when they left it.
 """
 
-import re
 from typing import TypedDict
 
 import frappe
@@ -15,7 +14,6 @@ from suite.writer import ask
 
 ACTIVE = "Active"
 POINTS = 5
-HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
 
 
 class Earlier(TypedDict):
@@ -97,7 +95,7 @@ def presenting(session: str) -> ask.Presenting | None:
 
 def top_headings(text: str) -> list[str]:
     """Answer a Markdown text's headings at its highest level, in order."""
-    found = HEADING.findall(text)
+    found = ask.HEADING.findall(text)
     top = min((len(marks) for marks, _heading in found), default=0)
     return [heading for marks, heading in found if len(marks) == top]
 

@@ -31,7 +31,7 @@ NODE = "Drive Node"
 DAY = 24 * 60 * 60
 WATCHED = 5
 QUESTION_MAX = 2000
-HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
+HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
 STATUS: dict[str, Literal["working", "answered"]] = {"Running": "working", "Completed": "answered"}
 
 
@@ -189,7 +189,7 @@ def show(session: str, answer: str, places: list[str]) -> dict:
 
 def headings(text: str) -> dict[str, str]:
     """Answer a Markdown text's headings, keyed the way a written one is matched."""
-    return {found.casefold(): found for found in HEADING.findall(text)}
+    return {found.casefold(): found for _marks, found in HEADING.findall(text)}
 
 
 def keep(session: str, shown: dict) -> None:
