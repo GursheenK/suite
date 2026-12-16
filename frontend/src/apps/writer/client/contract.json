@@ -1155,6 +1155,36 @@
             "title": "CaughtUpLine",
             "type": "object"
           },
+          "Presenting": {
+            "properties": {
+              "step": {
+                "enum": [
+                  "writing",
+                  "making",
+                  "ready"
+                ],
+                "title": "Step",
+                "type": "string"
+              },
+              "node": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Node"
+              }
+            },
+            "required": [
+              "step",
+              "node"
+            ],
+            "title": "Presenting",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1235,6 +1265,16 @@
                 "type": "null"
               }
             ]
+          },
+          "presentation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Presenting"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1245,7 +1285,8 @@
           "places",
           "threads",
           "more",
-          "catch_up"
+          "catch_up",
+          "presentation"
         ],
         "title": "AskState",
         "type": "object"
@@ -1356,6 +1397,36 @@
             "title": "CaughtUpLine",
             "type": "object"
           },
+          "Presenting": {
+            "properties": {
+              "step": {
+                "enum": [
+                  "writing",
+                  "making",
+                  "ready"
+                ],
+                "title": "Step",
+                "type": "string"
+              },
+              "node": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Node"
+              }
+            },
+            "required": [
+              "step",
+              "node"
+            ],
+            "title": "Presenting",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1436,6 +1507,16 @@
                 "type": "null"
               }
             ]
+          },
+          "presentation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Presenting"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1446,7 +1527,8 @@
           "places",
           "threads",
           "more",
-          "catch_up"
+          "catch_up",
+          "presentation"
         ],
         "title": "AskState",
         "type": "object"
@@ -1557,6 +1639,36 @@
             "title": "CaughtUpLine",
             "type": "object"
           },
+          "Presenting": {
+            "properties": {
+              "step": {
+                "enum": [
+                  "writing",
+                  "making",
+                  "ready"
+                ],
+                "title": "Step",
+                "type": "string"
+              },
+              "node": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Node"
+              }
+            },
+            "required": [
+              "step",
+              "node"
+            ],
+            "title": "Presenting",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1637,6 +1749,16 @@
                 "type": "null"
               }
             ]
+          },
+          "presentation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Presenting"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1647,7 +1769,313 @@
           "places",
           "threads",
           "more",
-          "catch_up"
+          "catch_up",
+          "presentation"
+        ],
+        "title": "AskState",
+        "type": "object"
+      },
+      "errors": [
+        "DriveError",
+        "DriveNotFound",
+        "RateLimitExceededError",
+        "FlowNotReady",
+        "NotSupportedYet",
+        "AsksUsedUp"
+      ],
+      "entity": null,
+      "nodeParams": [
+        "node"
+      ],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "presentation_earlier",
+      "kind": "query",
+      "publicName": "presentations.earlier",
+      "page": null,
+      "envelope": "data",
+      "method": "GET",
+      "path": "documents/{node}/presentations",
+      "pathParams": [
+        "node"
+      ],
+      "query": null,
+      "body": null,
+      "output": {
+        "$defs": {
+          "Earlier": {
+            "properties": {
+              "node": {
+                "title": "Node",
+                "type": "string"
+              },
+              "made_on": {
+                "title": "Made On",
+                "type": "string"
+              }
+            },
+            "required": [
+              "node",
+              "made_on"
+            ],
+            "title": "Earlier",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "earlier": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Earlier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "earlier"
+        ],
+        "title": "EarlierPresentation",
+        "type": "object"
+      },
+      "errors": [
+        "DriveNotFound",
+        "RateLimitExceededError"
+      ],
+      "entity": null,
+      "nodeParams": [
+        "node"
+      ],
+      "stream": false,
+      "bytes": false
+    },
+    {
+      "id": "presentation_make",
+      "kind": "mutation",
+      "publicName": "presentations.create",
+      "page": null,
+      "envelope": "data",
+      "method": "POST",
+      "path": "documents/{node}/presentations",
+      "pathParams": [
+        "node"
+      ],
+      "query": null,
+      "body": null,
+      "output": {
+        "$defs": {
+          "CaughtUp": {
+            "properties": {
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Since"
+              },
+              "mode": {
+                "enum": [
+                  "changes",
+                  "first",
+                  "stale"
+                ],
+                "title": "Mode",
+                "type": "string"
+              },
+              "editors": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Editors",
+                "type": "array"
+              },
+              "comments": {
+                "title": "Comments",
+                "type": "integer"
+              },
+              "lines": {
+                "items": {
+                  "$ref": "#/$defs/CaughtUpLine"
+                },
+                "title": "Lines",
+                "type": "array"
+              }
+            },
+            "required": [
+              "since",
+              "mode",
+              "editors",
+              "comments",
+              "lines"
+            ],
+            "title": "CaughtUp",
+            "type": "object"
+          },
+          "CaughtUpLine": {
+            "properties": {
+              "place": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Place"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              }
+            },
+            "required": [
+              "place",
+              "line"
+            ],
+            "title": "CaughtUpLine",
+            "type": "object"
+          },
+          "Presenting": {
+            "properties": {
+              "step": {
+                "enum": [
+                  "writing",
+                  "making",
+                  "ready"
+                ],
+                "title": "Step",
+                "type": "string"
+              },
+              "node": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Node"
+              }
+            },
+            "required": [
+              "step",
+              "node"
+            ],
+            "title": "Presenting",
+            "type": "object"
+          },
+          "SummedThread": {
+            "properties": {
+              "thread": {
+                "title": "Thread",
+                "type": "string"
+              },
+              "line": {
+                "title": "Line",
+                "type": "string"
+              },
+              "waiting": {
+                "title": "Waiting",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "thread",
+              "line",
+              "waiting"
+            ],
+            "title": "SummedThread",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "session": {
+            "title": "Session",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "working",
+              "answered",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/$defs/SummedThread"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "catch_up": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CaughtUp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "presentation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Presenting"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "session",
+          "status",
+          "question",
+          "answer",
+          "places",
+          "threads",
+          "more",
+          "catch_up",
+          "presentation"
         ],
         "title": "AskState",
         "type": "object"
@@ -1758,6 +2186,36 @@
             "title": "CaughtUpLine",
             "type": "object"
           },
+          "Presenting": {
+            "properties": {
+              "step": {
+                "enum": [
+                  "writing",
+                  "making",
+                  "ready"
+                ],
+                "title": "Step",
+                "type": "string"
+              },
+              "node": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Node"
+              }
+            },
+            "required": [
+              "step",
+              "node"
+            ],
+            "title": "Presenting",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -1838,6 +2296,16 @@
                 "type": "null"
               }
             ]
+          },
+          "presentation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Presenting"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1848,7 +2316,8 @@
           "places",
           "threads",
           "more",
-          "catch_up"
+          "catch_up",
+          "presentation"
         ],
         "title": "AskState",
         "type": "object"
@@ -1965,6 +2434,36 @@
             "title": "CaughtUpLine",
             "type": "object"
           },
+          "Presenting": {
+            "properties": {
+              "step": {
+                "enum": [
+                  "writing",
+                  "making",
+                  "ready"
+                ],
+                "title": "Step",
+                "type": "string"
+              },
+              "node": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Node"
+              }
+            },
+            "required": [
+              "step",
+              "node"
+            ],
+            "title": "Presenting",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -2045,6 +2544,16 @@
                 "type": "null"
               }
             ]
+          },
+          "presentation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Presenting"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2055,7 +2564,8 @@
           "places",
           "threads",
           "more",
-          "catch_up"
+          "catch_up",
+          "presentation"
         ],
         "title": "AskState",
         "type": "object"
@@ -2164,6 +2674,36 @@
             "title": "CaughtUpLine",
             "type": "object"
           },
+          "Presenting": {
+            "properties": {
+              "step": {
+                "enum": [
+                  "writing",
+                  "making",
+                  "ready"
+                ],
+                "title": "Step",
+                "type": "string"
+              },
+              "node": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Node"
+              }
+            },
+            "required": [
+              "step",
+              "node"
+            ],
+            "title": "Presenting",
+            "type": "object"
+          },
           "SummedThread": {
             "properties": {
               "thread": {
@@ -2244,6 +2784,16 @@
                 "type": "null"
               }
             ]
+          },
+          "presentation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Presenting"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2254,7 +2804,8 @@
           "places",
           "threads",
           "more",
-          "catch_up"
+          "catch_up",
+          "presentation"
         ],
         "title": "AskState",
         "type": "object"

@@ -126,7 +126,9 @@ class Deck(NamedTuple):
 Theme = Callable[[], dict | None]
 
 
-def create(parent: str, title: str, slides: object, template: str | None = None) -> tuple[str, int]:
+def create(
+    parent: str, title: str, slides: object, template: str | None = None, *, deduplicate_title: bool = False
+) -> tuple[str, int]:
     """Create a presentation in the folder `parent` on `template`, holding `slides`, and answer its node and rev."""
     if len(title) > TITLE_MAX:
         raise frappe.ValidationError(_("title must be {0} characters or fewer").format(TITLE_MAX))
@@ -134,7 +136,9 @@ def create(parent: str, title: str, slides: object, template: str | None = None)
     drive.check(parent, drive.UPLOAD)
     theme = template_named(template)
     deck = deck_state(slides, lambda: theme)
-    node = drive.create_document(parent, title, content_doctype=EDITOR.doctype)
+    node = drive.create_document(
+        parent, title, content_doctype=EDITOR.doctype, deduplicate_title=deduplicate_title
+    )
     if theme:
         frappe.db.set_value(
             EDITOR.doctype, docname_for_node(node), "theme", theme["name"], update_modified=False

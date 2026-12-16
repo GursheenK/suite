@@ -8,6 +8,7 @@ const effects = {
   ask_start: 'none',
   ask_sum_up: 'none',
   ask_catch_up: 'none',
+  presentation_make: { invalidates: ['presentation_earlier'] },
   ask_follow_up: { invalidates: ['ask_state'] },
   ask_stop: { invalidates: ['ask_state'] },
 } as const

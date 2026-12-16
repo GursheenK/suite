@@ -1,6 +1,7 @@
 """Ask Flow about the open Writer document, as the person asking, and answer the state the page polls.
 
-Each Suite agent on Flow, Ask, Sum up the comments and Catch me up, starts, stops and answers its state here.
+Each Suite agent on Flow, Ask, Sum up the comments, Catch me up and Make a presentation, starts, stops and
+answers its state here.
 
 People stay Website Users with no Flow permissions. Suite checks the document, and Flow runs the tools
 as the session's owner. They can't read the session themselves, so its state is answered here, to its
@@ -24,11 +25,13 @@ from suite.writer.drive import markdown_export
 AGENT = "suite/Ask this doc"
 SUM_UP = "suite/Sum up the comments"
 CATCH_UP = "suite/Catch me up"
-AGENTS = (AGENT, SUM_UP, CATCH_UP)
+PRESENT = "suite/Make a presentation"
+AGENTS = (AGENT, SUM_UP, CATCH_UP, PRESENT)
 NODE = "Drive Node"
 ASKS_AN_HOUR = 20
 HOUR = 60 * 60
 DAY = 24 * HOUR
+WATCHED = 5
 QUESTION_MAX = 2000
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
 STATUS: dict[str, Literal["working", "answered"]] = {"Running": "working", "Completed": "answered"}
@@ -75,6 +78,11 @@ class CaughtUp(TypedDict):
     lines: list[CaughtUpLine]
 
 
+class Presenting(TypedDict):
+    step: Literal["writing", "making", "ready"]
+    node: str | None
+
+
 class AskState(TypedDict):
     session: str
     status: Literal["working", "answered", "failed"]
@@ -84,6 +92,7 @@ class AskState(TypedDict):
     threads: list[SummedThread]
     more: int
     catch_up: CaughtUp | None
+    presentation: Presenting | None
 
 
 def ready(agent: str = AGENT) -> bool:
@@ -126,6 +135,7 @@ def stop(session: str) -> AskState:
 def state(session: str) -> AskState:
     """Answer the latest question in the person's own session, and its answer once the run ends."""
     owned(session)
+    frappe.cache.set_value(watched_key(session), True, expires_in_sec=WATCHED)
     (run,) = frappe.get_all(
         "Flow Run",
         filters={"session": session},
@@ -148,12 +158,18 @@ def state(session: str) -> AskState:
         "threads": shown.get("threads", []),
         "more": shown.get("more", 0),
         "catch_up": shown.get("catch_up"),
+        "presentation": shown.get("presentation"),
     }
 
 
 def read(session: str) -> str:
     """Answer the document a session asks about, as Markdown, as its owner reads it."""
     return markdown(owned(session, (AGENT,)))
+
+
+def watched(session: str) -> bool:
+    """Answer whether the person's page asked where the session stands in the last few seconds."""
+    return bool(frappe.cache.get_value(watched_key(session)))
 
 
 def show(session: str, answer: str, places: list[str]) -> dict:
@@ -241,3 +257,8 @@ def asks_key(user: str) -> str:
 def answer_key(session: str) -> str:
     """Name the cache key that keeps a session's latest answer."""
     return f"suite:writer:ask-answer:{session}"
+
+
+def watched_key(session: str) -> str:
+    """Name the cache key that marks a session's page as still asking where it stands."""
+    return f"suite:writer:ask-watched:{session}"

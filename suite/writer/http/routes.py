@@ -16,7 +16,7 @@ from suite import drive
 from suite.composition.http import Route, refuse, skill_guide
 from suite.content import log
 from suite.content.conversions import ConversionStatus, conversion_status
-from suite.writer import ask, catch_up, summary
+from suite.writer import ask, catch_up, presentation, summary
 from suite.writer import content as writer_content
 from suite.writer.api.docs import OldBody, VersionConversion, convert_version, old_body
 from suite.writer.content import markdown as markdown_body
@@ -75,6 +75,10 @@ class AskQuestion(TypedDict):
 
 class FlowStatus(TypedDict):
     ready: bool
+
+
+class EarlierPresentation(TypedDict):
+    earlier: presentation.Earlier | None
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -194,6 +198,22 @@ def ask_sum_up(node: str) -> ask.AskState:
 def ask_catch_up(node: str) -> ask.AskState:
     """Ask Flow what others changed in a document since the person last looked."""
     return catch_up.catch_up(node)
+
+
+@frappe.whitelist(methods=["GET"])
+@read_limit
+@refusing
+def presentation_earlier(node: str) -> EarlierPresentation:
+    """Answer the latest presentation the person made from a document, if they can still open it."""
+    return {"earlier": presentation.earlier(node)}
+
+
+@frappe.whitelist(methods=["POST"])
+@write_limit
+@refusing
+def presentation_make(node: str) -> ask.AskState:
+    """Ask Flow to make a presentation from a document, in the person's own Drive."""
+    return presentation.make(node)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -323,6 +343,24 @@ ROUTES = (
         errors=ASK_ERRORS,
         kind="mutation",
         public_name="asks.catchUp",
+    ),
+    Route(
+        "GET",
+        "documents/{node}/presentations",
+        "presentation_earlier",
+        output=EarlierPresentation,
+        errors=(drive.DriveNotFound, frappe.RateLimitExceededError),
+        kind="query",
+        public_name="presentations.earlier",
+    ),
+    Route(
+        "POST",
+        "documents/{node}/presentations",
+        "presentation_make",
+        output=ask.AskState,
+        errors=ASK_ERRORS,
+        kind="mutation",
+        public_name="presentations.create",
     ),
     Route(
         "GET",

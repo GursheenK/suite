@@ -31,6 +31,10 @@ import type {
   FlowStatusOutput,
   OldBodyInput,
   OldBodyOutput,
+  PresentationEarlierInput,
+  PresentationEarlierOutput,
+  PresentationMakeInput,
+  PresentationMakeOutput,
 } from './generated'
 
 export const operationDocument: Validators<DocumentInput, DocumentOutput> = {
@@ -486,6 +490,15 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
             title: 'CaughtUpLine',
             type: 'object',
           },
+          Presenting: {
+            properties: {
+              step: { enum: ['writing', 'making', 'ready'], title: 'Step', type: 'string' },
+              node: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Node' },
+            },
+            required: ['step', 'node'],
+            title: 'Presenting',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -506,6 +519,7 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
           catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
+          presentation: { anyOf: [{ $ref: '#/$defs/Presenting' }, { type: 'null' }] },
         },
         required: [
           'session',
@@ -516,6 +530,7 @@ export const operationAskStart: Validators<AskStartInput, AskStartOutput> = {
           'threads',
           'more',
           'catch_up',
+          'presentation',
         ],
         title: 'AskState',
         type: 'object',
@@ -565,6 +580,15 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
             title: 'CaughtUpLine',
             type: 'object',
           },
+          Presenting: {
+            properties: {
+              step: { enum: ['writing', 'making', 'ready'], title: 'Step', type: 'string' },
+              node: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Node' },
+            },
+            required: ['step', 'node'],
+            title: 'Presenting',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -585,6 +609,7 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
           catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
+          presentation: { anyOf: [{ $ref: '#/$defs/Presenting' }, { type: 'null' }] },
         },
         required: [
           'session',
@@ -595,6 +620,7 @@ export const operationAskSumUp: Validators<AskSumUpInput, AskSumUpOutput> = {
           'threads',
           'more',
           'catch_up',
+          'presentation',
         ],
         title: 'AskState',
         type: 'object',
@@ -644,6 +670,15 @@ export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> 
             title: 'CaughtUpLine',
             type: 'object',
           },
+          Presenting: {
+            properties: {
+              step: { enum: ['writing', 'making', 'ready'], title: 'Step', type: 'string' },
+              node: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Node' },
+            },
+            required: ['step', 'node'],
+            title: 'Presenting',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -664,6 +699,7 @@ export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> 
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
           catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
+          presentation: { anyOf: [{ $ref: '#/$defs/Presenting' }, { type: 'null' }] },
         },
         required: [
           'session',
@@ -674,6 +710,7 @@ export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> 
           'threads',
           'more',
           'catch_up',
+          'presentation',
         ],
         title: 'AskState',
         type: 'object',
@@ -682,6 +719,139 @@ export const operationAskCatchUp: Validators<AskCatchUpInput, AskCatchUpOutput> 
     )
   },
 }
+
+export const operationPresentationEarlier: Validators<
+  PresentationEarlierInput,
+  PresentationEarlierOutput
+> = {
+  validateInput(value: unknown): asserts value is PresentationEarlierInput {
+    assertSchema(
+      value,
+      {
+        type: 'object',
+        properties: { node: { type: 'string' } },
+        required: ['node'],
+        additionalProperties: false,
+        $defs: {},
+      },
+      'presentation_earlier input',
+    )
+  },
+  validateOutput(value: unknown): asserts value is PresentationEarlierOutput {
+    assertSchema(
+      value,
+      {
+        $defs: {
+          Earlier: {
+            properties: {
+              node: { title: 'Node', type: 'string' },
+              made_on: { title: 'Made On', type: 'string' },
+            },
+            required: ['node', 'made_on'],
+            title: 'Earlier',
+            type: 'object',
+          },
+        },
+        properties: { earlier: { anyOf: [{ $ref: '#/$defs/Earlier' }, { type: 'null' }] } },
+        required: ['earlier'],
+        title: 'EarlierPresentation',
+        type: 'object',
+      },
+      'presentation_earlier output',
+    )
+  },
+}
+
+export const operationPresentationMake: Validators<PresentationMakeInput, PresentationMakeOutput> =
+  {
+    validateInput(value: unknown): asserts value is PresentationMakeInput {
+      assertSchema(
+        value,
+        {
+          type: 'object',
+          properties: { node: { type: 'string' } },
+          required: ['node'],
+          additionalProperties: false,
+          $defs: {},
+        },
+        'presentation_make input',
+      )
+    },
+    validateOutput(value: unknown): asserts value is PresentationMakeOutput {
+      assertSchema(
+        value,
+        {
+          $defs: {
+            CaughtUp: {
+              properties: {
+                since: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Since' },
+                mode: { enum: ['changes', 'first', 'stale'], title: 'Mode', type: 'string' },
+                editors: { items: { type: 'string' }, title: 'Editors', type: 'array' },
+                comments: { title: 'Comments', type: 'integer' },
+                lines: { items: { $ref: '#/$defs/CaughtUpLine' }, title: 'Lines', type: 'array' },
+              },
+              required: ['since', 'mode', 'editors', 'comments', 'lines'],
+              title: 'CaughtUp',
+              type: 'object',
+            },
+            CaughtUpLine: {
+              properties: {
+                place: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Place' },
+                line: { title: 'Line', type: 'string' },
+              },
+              required: ['place', 'line'],
+              title: 'CaughtUpLine',
+              type: 'object',
+            },
+            Presenting: {
+              properties: {
+                step: { enum: ['writing', 'making', 'ready'], title: 'Step', type: 'string' },
+                node: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Node' },
+              },
+              required: ['step', 'node'],
+              title: 'Presenting',
+              type: 'object',
+            },
+            SummedThread: {
+              properties: {
+                thread: { title: 'Thread', type: 'string' },
+                line: { title: 'Line', type: 'string' },
+                waiting: { title: 'Waiting', type: 'boolean' },
+              },
+              required: ['thread', 'line', 'waiting'],
+              title: 'SummedThread',
+              type: 'object',
+            },
+          },
+          properties: {
+            session: { title: 'Session', type: 'string' },
+            status: { enum: ['working', 'answered', 'failed'], title: 'Status', type: 'string' },
+            question: { title: 'Question', type: 'string' },
+            answer: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Answer' },
+            places: { items: { type: 'string' }, title: 'Places', type: 'array' },
+            threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
+            more: { title: 'More', type: 'integer' },
+            catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
+            presentation: { anyOf: [{ $ref: '#/$defs/Presenting' }, { type: 'null' }] },
+          },
+          required: [
+            'session',
+            'status',
+            'question',
+            'answer',
+            'places',
+            'threads',
+            'more',
+            'catch_up',
+            'presentation',
+          ],
+          title: 'AskState',
+          type: 'object',
+        },
+        'presentation_make output',
+      )
+    },
+  }
 
 export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
   validateInput(value: unknown): asserts value is AskStateInput {
@@ -723,6 +893,15 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
             title: 'CaughtUpLine',
             type: 'object',
           },
+          Presenting: {
+            properties: {
+              step: { enum: ['writing', 'making', 'ready'], title: 'Step', type: 'string' },
+              node: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Node' },
+            },
+            required: ['step', 'node'],
+            title: 'Presenting',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -743,6 +922,7 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
           catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
+          presentation: { anyOf: [{ $ref: '#/$defs/Presenting' }, { type: 'null' }] },
         },
         required: [
           'session',
@@ -753,6 +933,7 @@ export const operationAskState: Validators<AskStateInput, AskStateOutput> = {
           'threads',
           'more',
           'catch_up',
+          'presentation',
         ],
         title: 'AskState',
         type: 'object',
@@ -805,6 +986,15 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
             title: 'CaughtUpLine',
             type: 'object',
           },
+          Presenting: {
+            properties: {
+              step: { enum: ['writing', 'making', 'ready'], title: 'Step', type: 'string' },
+              node: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Node' },
+            },
+            required: ['step', 'node'],
+            title: 'Presenting',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -825,6 +1015,7 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
           catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
+          presentation: { anyOf: [{ $ref: '#/$defs/Presenting' }, { type: 'null' }] },
         },
         required: [
           'session',
@@ -835,6 +1026,7 @@ export const operationAskFollowUp: Validators<AskFollowUpInput, AskFollowUpOutpu
           'threads',
           'more',
           'catch_up',
+          'presentation',
         ],
         title: 'AskState',
         type: 'object',
@@ -884,6 +1076,15 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
             title: 'CaughtUpLine',
             type: 'object',
           },
+          Presenting: {
+            properties: {
+              step: { enum: ['writing', 'making', 'ready'], title: 'Step', type: 'string' },
+              node: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Node' },
+            },
+            required: ['step', 'node'],
+            title: 'Presenting',
+            type: 'object',
+          },
           SummedThread: {
             properties: {
               thread: { title: 'Thread', type: 'string' },
@@ -904,6 +1105,7 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
           threads: { items: { $ref: '#/$defs/SummedThread' }, title: 'Threads', type: 'array' },
           more: { title: 'More', type: 'integer' },
           catch_up: { anyOf: [{ $ref: '#/$defs/CaughtUp' }, { type: 'null' }] },
+          presentation: { anyOf: [{ $ref: '#/$defs/Presenting' }, { type: 'null' }] },
         },
         required: [
           'session',
@@ -914,6 +1116,7 @@ export const operationAskStop: Validators<AskStopInput, AskStopOutput> = {
           'threads',
           'more',
           'catch_up',
+          'presentation',
         ],
         title: 'AskState',
         type: 'object',

@@ -2,6 +2,9 @@
 
 from frappe import _
 
+TITLE_LAYOUT = 3
+POINTS_LAYOUT = 6
+
 
 def create_deck(parent: str, title: str, slides: list[list[dict]]) -> str:
     """Create a deck in the Drive folder `parent` with `slides`, and return its node.
@@ -26,4 +29,14 @@ def create_deck(parent: str, title: str, slides: list[list[dict]]) -> str:
         raise RuntimeError(f"Slides collaboration must be on to start {node!r}")
 
     checkpoints.replace_start(APP, found.id, starter.deck_state(slides), SCHEMA.version)
+    return node
+
+
+def create_outline(parent: str, title: str, sections: list[tuple[str, list[str]]]) -> str:
+    """Create a presentation in `parent` on the default template: a title slide, then one of points a section."""
+    from suite.slides.content import agent
+
+    slides = [{"layout": TITLE_LAYOUT, "texts": [title]}]
+    slides.extend({"layout": POINTS_LAYOUT, "texts": [heading, points]} for heading, points in sections)
+    node, _rev = agent.create(parent, title[: agent.TITLE_MAX], slides, deduplicate_title=True)
     return node

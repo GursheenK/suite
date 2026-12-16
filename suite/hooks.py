@@ -341,6 +341,7 @@ ignore_links_on_delete = [
     "Drive Recent",
     "Drive Download",
     "Drive Storage Reservation",
+    "Writer Presentation",
     "Mail Account Request",
     "JMAP Account",
     "User Account",

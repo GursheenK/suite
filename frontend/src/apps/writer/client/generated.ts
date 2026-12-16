@@ -302,6 +302,8 @@ export type AskStartOutputCaughtUp = {
 
 export type AskStartOutputCaughtUpLine = { place: string | null; line: string }
 
+export type AskStartOutputPresenting = { step: 'writing' | 'making' | 'ready'; node: string | null }
+
 export type AskStartOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskStartInput = { question: string; node: string }
@@ -315,6 +317,7 @@ export type AskStartOutput = {
   threads: Array<AskStartOutputSummedThread>
   more: number
   catch_up: AskStartOutputCaughtUp | null
+  presentation: AskStartOutputPresenting | null
 }
 
 export type AskStartError =
@@ -357,6 +360,8 @@ export type AskSumUpOutputCaughtUp = {
 
 export type AskSumUpOutputCaughtUpLine = { place: string | null; line: string }
 
+export type AskSumUpOutputPresenting = { step: 'writing' | 'making' | 'ready'; node: string | null }
+
 export type AskSumUpOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskSumUpInput = { node: string }
@@ -370,6 +375,7 @@ export type AskSumUpOutput = {
   threads: Array<AskSumUpOutputSummedThread>
   more: number
   catch_up: AskSumUpOutputCaughtUp | null
+  presentation: AskSumUpOutputPresenting | null
 }
 
 export type AskSumUpError =
@@ -412,6 +418,11 @@ export type AskCatchUpOutputCaughtUp = {
 
 export type AskCatchUpOutputCaughtUpLine = { place: string | null; line: string }
 
+export type AskCatchUpOutputPresenting = {
+  step: 'writing' | 'making' | 'ready'
+  node: string | null
+}
+
 export type AskCatchUpOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskCatchUpInput = { node: string }
@@ -425,6 +436,7 @@ export type AskCatchUpOutput = {
   threads: Array<AskCatchUpOutputSummedThread>
   more: number
   catch_up: AskCatchUpOutputCaughtUp | null
+  presentation: AskCatchUpOutputPresenting | null
 }
 
 export type AskCatchUpError =
@@ -457,6 +469,98 @@ const operationAskCatchUp: MutationRef<AskCatchUpInput, AskCatchUpOutput, AskCat
   loadValidators: async () => (await import('./validators')).operationAskCatchUp,
 }
 
+export type PresentationEarlierOutputEarlier = { node: string; made_on: string }
+
+export type PresentationEarlierInput = { node: string }
+
+export type PresentationEarlierOutput = { earlier: PresentationEarlierOutputEarlier | null }
+
+export type PresentationEarlierError = 'DriveNotFound' | 'RateLimitExceededError'
+
+const operationPresentationEarlier: QueryRef<
+  PresentationEarlierInput,
+  PresentationEarlierOutput,
+  PresentationEarlierError
+> = {
+  id: 'presentation_earlier',
+  owner: 'writer',
+  kind: 'query',
+  publicName: 'presentations.earlier',
+  method: 'GET',
+  path: 'documents/{node}/presentations',
+  prefix: '/api/suite/writer/',
+  pathParams: ['node'],
+  nodeParams: ['node'],
+  entity: null,
+  errors: ['DriveNotFound', 'RateLimitExceededError'],
+  loadValidators: async () => (await import('./validators')).operationPresentationEarlier,
+}
+
+export type PresentationMakeOutputCaughtUp = {
+  since: string | null
+  mode: 'changes' | 'first' | 'stale'
+  editors: Array<string>
+  comments: number
+  lines: Array<PresentationMakeOutputCaughtUpLine>
+}
+
+export type PresentationMakeOutputCaughtUpLine = { place: string | null; line: string }
+
+export type PresentationMakeOutputPresenting = {
+  step: 'writing' | 'making' | 'ready'
+  node: string | null
+}
+
+export type PresentationMakeOutputSummedThread = { thread: string; line: string; waiting: boolean }
+
+export type PresentationMakeInput = { node: string }
+
+export type PresentationMakeOutput = {
+  session: string
+  status: 'working' | 'answered' | 'failed'
+  question: string
+  answer: string | null
+  places: Array<string>
+  threads: Array<PresentationMakeOutputSummedThread>
+  more: number
+  catch_up: PresentationMakeOutputCaughtUp | null
+  presentation: PresentationMakeOutputPresenting | null
+}
+
+export type PresentationMakeError =
+  | 'DriveError'
+  | 'DriveNotFound'
+  | 'RateLimitExceededError'
+  | 'FlowNotReady'
+  | 'NotSupportedYet'
+  | 'AsksUsedUp'
+
+const operationPresentationMake: MutationRef<
+  PresentationMakeInput,
+  PresentationMakeOutput,
+  PresentationMakeError
+> = {
+  id: 'presentation_make',
+  owner: 'writer',
+  kind: 'mutation',
+  publicName: 'presentations.create',
+  method: 'POST',
+  path: 'documents/{node}/presentations',
+  prefix: '/api/suite/writer/',
+  pathParams: ['node'],
+  nodeParams: ['node'],
+  entity: null,
+  errors: [
+    'DriveError',
+    'DriveNotFound',
+    'RateLimitExceededError',
+    'FlowNotReady',
+    'NotSupportedYet',
+    'AsksUsedUp',
+  ],
+  loadValidators: async () => (await import('./validators')).operationPresentationMake,
+}
+
 export type AskStateOutputCaughtUp = {
   since: string | null
   mode: 'changes' | 'first' | 'stale'
@@ -466,6 +570,8 @@ export type AskStateOutputCaughtUp = {
 }
 
 export type AskStateOutputCaughtUpLine = { place: string | null; line: string }
+
+export type AskStateOutputPresenting = { step: 'writing' | 'making' | 'ready'; node: string | null }
 
 export type AskStateOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
@@ -480,6 +586,7 @@ export type AskStateOutput = {
   threads: Array<AskStateOutputSummedThread>
   more: number
   catch_up: AskStateOutputCaughtUp | null
+  presentation: AskStateOutputPresenting | null
 }
 
 export type AskStateError = 'DriveNotFound' | 'RateLimitExceededError'
@@ -509,6 +616,11 @@ export type AskFollowUpOutputCaughtUp = {
 
 export type AskFollowUpOutputCaughtUpLine = { place: string | null; line: string }
 
+export type AskFollowUpOutputPresenting = {
+  step: 'writing' | 'making' | 'ready'
+  node: string | null
+}
+
 export type AskFollowUpOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskFollowUpInput = { question: string; session: string }
@@ -522,6 +634,7 @@ export type AskFollowUpOutput = {
   threads: Array<AskFollowUpOutputSummedThread>
   more: number
   catch_up: AskFollowUpOutputCaughtUp | null
+  presentation: AskFollowUpOutputPresenting | null
 }
 
 export type AskFollowUpError =
@@ -564,6 +677,8 @@ export type AskStopOutputCaughtUp = {
 
 export type AskStopOutputCaughtUpLine = { place: string | null; line: string }
 
+export type AskStopOutputPresenting = { step: 'writing' | 'making' | 'ready'; node: string | null }
+
 export type AskStopOutputSummedThread = { thread: string; line: string; waiting: boolean }
 
 export type AskStopInput = { session: string }
@@ -577,6 +692,7 @@ export type AskStopOutput = {
   threads: Array<AskStopOutputSummedThread>
   more: number
   catch_up: AskStopOutputCaughtUp | null
+  presentation: AskStopOutputPresenting | null
 }
 
 export type AskStopError =
@@ -683,6 +799,10 @@ export const api = {
     get: operationAskState,
     followUp: operationAskFollowUp,
     stop: operationAskStop,
+  },
+  presentations: {
+    earlier: operationPresentationEarlier,
+    create: operationPresentationMake,
   },
   agentGuide: {
     read: operationAgentGuide,

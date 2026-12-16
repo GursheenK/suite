@@ -317,6 +317,7 @@ def create_document(
     content_doctype: str,
     from_node: str | None = None,
     is_template: bool = False,
+    deduplicate_title: bool = False,
 ) -> str:
     """Create one content node and its document in a single transaction."""
     from suite.drive._core.nodes import create_document as _create_document
@@ -328,6 +329,7 @@ def create_document(
         content_doctype=content_doctype,
         from_node=from_node,
         is_template=is_template,
+        deduplicate_title=deduplicate_title,
     )
 
 
