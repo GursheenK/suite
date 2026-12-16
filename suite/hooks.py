@@ -218,6 +218,8 @@ doc_events = {
     },
 }
 
+flow_agents = ["suite.writer.flow.agents"]
+
 user_invitation = {
     "allowed_roles": {
         "Suite Admin": ["Suite User"],
