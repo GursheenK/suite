@@ -18,6 +18,7 @@ interface Thread {
   refusal: ShallowRef<unknown>
   stopped: Ref<boolean>
   offered: ShallowRef<Earlier | null>
+  again: ShallowRef<(() => Promise<void>) | null>
   sent: number
   halted: number
   timer?: ReturnType<typeof setTimeout>
@@ -38,6 +39,11 @@ function ending(thread: Thread) {
   return refusalText(thread.refusal.value, __("Flow couldn't finish this."))
 }
 
+function canRetry(thread: Thread) {
+  const plain = !refusalText(thread.refusal.value, '')
+  return thread.refused.value && plain && !!thread.again.value
+}
+
 export function useAsk(session: DocumentSession) {
   const thread: Thread = {
     session,
@@ -47,6 +53,7 @@ export function useAsk(session: DocumentSession) {
     refusal: shallowRef(null),
     stopped: ref(false),
     offered: shallowRef(null),
+    again: shallowRef(null),
     sent: 0,
     halted: 0,
   }
@@ -57,6 +64,7 @@ export function useAsk(session: DocumentSession) {
     earlier: thread.earlier,
     refused: thread.refused,
     ending: computed(() => ending(thread)),
+    canRetry: computed(() => canRetry(thread)),
     stopped: thread.stopped,
     offered: thread.offered,
     ask: (question: string) =>
@@ -74,6 +82,7 @@ export function useAsk(session: DocumentSession) {
     present: () => void present(thread),
     presentAgain: () => void presentAgain(thread),
     followUp: (question: string) => void followUp(thread, question),
+    retry: () => void thread.again.value?.(),
     stop: () => void stop(thread),
     close: () => close(thread),
   }
@@ -92,6 +101,7 @@ function start(
   begin: (node: string) => Promise<Asked>,
 ) {
   close(thread)
+  thread.again.value = () => start(thread, kind, question, begin)
   const node = thread.session.nodeId
   return send(thread, { kind, session: '', question }, () => begin(node))
 }
@@ -130,6 +140,7 @@ function followUp(thread: Thread, question: string) {
   const asked = thread.latest.value
   if (!asked?.session) return
 
+  thread.again.value = null
   thread.earlier.value = [...thread.earlier.value, asked]
   return send(thread, { kind: asked.kind, session: asked.session, question }, () =>
     client.mutation(
@@ -173,6 +184,7 @@ function close(thread: Thread) {
   thread.refusal.value = null
   thread.stopped.value = false
   thread.offered.value = null
+  thread.again.value = null
 }
 
 async function send(

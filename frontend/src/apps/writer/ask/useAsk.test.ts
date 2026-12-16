@@ -115,7 +115,7 @@ it('shows only the latest ask, and stops an ask it replaced, closed, left or was
   )
 })
 
-it("says why a run ended: its loop cap, a stop, the server's refusal, or one plain sentence", async () => {
+it("says why a run ended: its loop cap, a stop, the server's refusal, or one plain sentence it can try again", async () => {
   const thread = effectScope().run(() => useAsk(session))!
   mutation.mockResolvedValueOnce({ session: 's5', kind: 'ask', status: 'capped' })
   thread.ask('What does it cost?')
@@ -123,6 +123,7 @@ it("says why a run ended: its loop cap, a stop, the server's refusal, or one pla
   expect(thread.ending.value).toBe(
     'This was too much for one ask. Try asking for something smaller.',
   )
+  expect(thread.canRetry.value).toBe(false)
 
   mutation.mockResolvedValueOnce({ session: 's6', kind: 'ask', status: 'working' })
   mutation.mockResolvedValueOnce({ session: 's6', kind: 'ask', status: 'working' })
@@ -130,17 +131,29 @@ it("says why a run ended: its loop cap, a stop, the server's refusal, or one pla
   await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s6'))
   thread.stop()
   expect(thread.ending.value).toBe('Stopped.')
+  expect(thread.canRetry.value).toBe(false)
 
   mutation.mockRejectedValueOnce(new Error('Failed to fetch'))
   thread.ask('Who pays?')
   await vi.waitFor(() => expect(thread.refused.value).toBe(true))
   expect(thread.ending.value).toBe("Flow couldn't finish this.")
+  expect(thread.canRetry.value).toBe(true)
+  mutation.mockResolvedValueOnce({ session: 's10', kind: 'ask', status: 'answered', answer: 'Ten' })
+  mutation.mockClear()
+  thread.retry()
+  expect(mutation).toHaveBeenCalledExactlyOnceWith(
+    'ask',
+    { node: 'doc1', question: 'Who pays?' },
+    expect.anything(),
+  )
+  await vi.waitFor(() => expect(thread.latest.value?.answer).toBe('Ten'))
 
   const words = 'Ask a question of up to 2000 characters'
   const refusal = { type: 'ValidationError', status: 417, message: words, fromServer: true }
   mutation.mockRejectedValueOnce(new TransportError(refusal))
   thread.ask('x'.repeat(2001))
   await vi.waitFor(() => expect(thread.ending.value).toBe(words))
+  expect(thread.canRetry.value).toBe(false)
 })
 
 it('keeps asking through a passing failure for a while, and ends on a gone question, a broken answer or a server fault', async () => {

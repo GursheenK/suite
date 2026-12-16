@@ -53,9 +53,15 @@
       </span>
       <Button size="sm" :label="__('Stop')" @click="thread.stop()" />
     </div>
-    <p v-else-if="thread.refused.value" class="text-p-sm text-ink-red-4" role="alert">
-      {{ thread.ending.value }}
-    </p>
+    <div v-else-if="thread.refused.value" class="flex items-start justify-between gap-2">
+      <p class="text-p-sm text-ink-red-4" role="alert">{{ thread.ending.value }}</p>
+      <Button
+        v-if="thread.canRetry.value"
+        size="sm"
+        :label="__('Try again')"
+        @click="thread.retry()"
+      />
+    </div>
     <p v-else-if="thread.stopped.value" class="text-p-sm text-ink-gray-5">
       {{ thread.ending.value }}
     </p>
