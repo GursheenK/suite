@@ -16,6 +16,7 @@ from suite.writer.content.tests.support import OUTSIDER, READER, WRITER, Checkpo
 from suite.writer.http import routes
 
 DOC = "# Launch plan\n\n## Price\n\nThe org plan costs $50 a month.\n\n## Who pays\n\nThe org.\n"
+FLOW = ("Flow Agent", "Flow Model", "Flow Session", "Flow Run")
 SECTIONS = "## Price\n\nThe org plan costs $50 a month.\n\n### Tax\n\nNone.\n\n## Who pays\n\nThe org.\n"
 
 
@@ -265,3 +266,101 @@ class TestAsk(CheckpointCase):
         grant(self.node, READER, drive.READ, Principals(WRITER, (WRITER, "$GENERAL"), ("$PUBLIC",)))
         frappe.set_user(READER)
         self.assertIsNone(presentation.earlier(self.node))
+
+
+class TestAskAsThePerson(CheckpointCase):
+    def setUp(self):
+        super().setUp()
+        if not frappe.db.table_exists("Flow Session"):
+            self.skipTest("needs a Frappe that ships Flow")
+
+        from frappe.flow.daemon.client import DaemonClient
+        from frappe.flow.tests.test_fake_daemon import FakeDaemon
+
+        from suite.writer import flow
+
+        self.node = self.new_document()
+        for doctype in FLOW:
+            self.addCleanup(frappe.clear_cache, doctype=doctype)
+
+        self.addCleanup(frappe.db.rollback)
+        for patched in (
+            patch.dict(frappe.local.conf, {"flow_server_secret": "site-token"}),
+            patch("frappe.flow.lib.model.resolve_provider_credentials", return_value={}),
+            patch.object(DaemonClient, "for_site", return_value=FakeDaemon()),
+            patch.object(ask, "ready", return_value=True),
+        ):
+            patched.start()
+            self.addCleanup(patched.stop)
+
+        frappe.set_user("Administrator")
+        model = {"title": "Ask as the person", "model_id": "openai/gpt-4o-mini", "enabled": 1}
+        self.model = frappe.get_doc({"doctype": "Flow Model", **model}).insert().name
+        for agent in flow.agents():
+            agent.sync()
+
+        ask.allow_asks()
+        frappe.set_user(WRITER)
+
+    def test_a_website_user_asks_and_follows_up_through_suite_while_flow_refuses_them_their_chat(self):
+        from frappe.flow import api
+
+        session = ask.ask(self.node, "What does it cost?")["session"]
+        followed = ask.follow_up(session, "And who pays?")
+        self.assertEqual((followed["status"], followed["question"]), ("working", "And who pays?"))
+        self.assertEqual(frappe.get_all("Flow Run", {"session": session}, pluck="owner"), [WRITER, WRITER])
+        self.assertEqual(frappe.db.get_value("Flow Session", session, "owner"), WRITER)
+        self.assertEqual(frappe.db.get_value("User", WRITER, "user_type"), "Website User")
+        calls = {
+            "create_session": lambda: api.create_session(ask.AGENT),
+            "run": lambda: api.run(session, "Anything else?"),
+            "set_model": lambda: api.set_model(session, self.model),
+            "entries": lambda: api.entries(session),
+        }
+        refused: list[str] = []
+        for name, call in calls.items():
+            try:
+                call()
+            except frappe.PermissionError:
+                refused.append(name)
+
+        self.assertEqual(refused, list(calls))
+
+    def test_the_setup_run_twice_adds_two_reads_beside_flow_s_own_rows_and_without_them_a_start_is_refused(
+        self,
+    ):
+        frappe.set_user("Administrator")
+        frappe.db.delete("Custom DocPerm", {"parent": ("in", FLOW)})
+        for doctype in FLOW:
+            frappe.clear_cache(doctype=doctype)
+
+        ask.allow_asks()
+        ask.allow_asks()
+        rows = frappe.get_all(
+            "Custom DocPerm",
+            filters={"parent": ("in", FLOW), "permlevel": 0},
+            fields=["parent", "role", "if_owner", "read", "write"],
+            order_by="parent, role",
+            as_list=True,
+        )
+        self.assertEqual(
+            [tuple(row) for row in rows],
+            [
+                ("Flow Agent", "Flow User", 0, 1, 0),
+                ("Flow Agent", "Suite User", 0, 1, 0),
+                ("Flow Agent", "System Manager", 0, 1, 1),
+                ("Flow Model", "Flow User", 0, 1, 0),
+                ("Flow Model", "Suite User", 0, 1, 0),
+                ("Flow Model", "System Manager", 0, 1, 1),
+            ],
+        )
+
+        frappe.db.delete("Custom DocPerm", {"role": "Suite User", "parent": ("in", FLOW)})
+        for doctype in FLOW:
+            frappe.clear_cache(doctype=doctype)
+
+        frappe.set_user(WRITER)
+        with self.assertRaises(frappe.PermissionError):
+            ask.ask(self.node, "What does it cost?")
+
+        self.assertFalse(frappe.db.exists("Flow Session", {"owner": WRITER, "title": "What does it cost?"}))

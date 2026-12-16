@@ -3,10 +3,11 @@
 Each Suite agent on Flow, Ask, Sum up the comments, Catch me up and Make a presentation, starts, stops and
 answers its state here.
 
-People stay Website Users. Suite User reads Flow's agents and models and their own sessions and runs,
-but can't start a session through Flow: Suite checks the document and starts it as them, and Flow runs
-the tools as the session's owner. Its state is answered here, to its owner only. Someone else's session,
-or one on a document the person can no longer read, is not found.
+People stay Website Users. Suite User reads Flow's agents and models and holds no rights on Flow
+Sessions or Runs, so Flow's own API refuses them: Suite checks the person owns the chat and can read its
+document, then starts and continues it as them, and Flow runs the tools as the session's owner. Its state
+is answered here, to its owner only. Someone else's session, or one on a document the person can no longer
+read, is not found.
 """
 
 import importlib
@@ -37,12 +38,7 @@ QUESTION_MAX = 2000
 HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
 STATUS: dict[str, Literal["working", "answered"]] = {"Running": "working", "Completed": "answered"}
 ROLE = "Suite User"
-FLOW_RIGHTS = {
-    "Flow Agent": (),
-    "Flow Model": (),
-    "Flow Session": ("write", "if_owner"),
-    "Flow Run": ("if_owner",),
-}
+FLOW_READS = ("Flow Agent", "Flow Model")
 
 
 class FlowNotReady(frappe.ValidationError):
@@ -89,16 +85,15 @@ class AskState(TypedDict):
 
 
 def allow_asks() -> None:
-    """Give Suite User the Flow rows to ask as themselves, once Frappe ships Flow."""
+    """Let Suite User read Flow's agents and models to ask as themselves, once Frappe ships Flow."""
     if not frappe.db.exists("DocType", "Flow Session"):
         return
 
-    for doctype, rights in FLOW_RIGHTS.items():
+    for doctype in FLOW_READS:
         if not frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": ROLE, "permlevel": 0}):
             add_permission(doctype, ROLE)
 
-        for right in rights:
-            update_permission_property(doctype, ROLE, 0, right, 1)
+        update_permission_property(doctype, ROLE, 0, "read", 1)
 
 
 def ready(agent: str = AGENT) -> bool:

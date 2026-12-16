@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.flow import Agent, ToolContext, tool
 from frappe.flow.doctype.flow_session.flow_session import FlowSession
-from frappe.flow.lib.session import FlowServerDown, load_session, sync_with_retry
+from frappe.flow.lib.session import FlowServerDown, new_session, sync_with_retry
 
 from suite.writer import ask, catch_up, presentation, summary
 
@@ -201,12 +201,11 @@ def start(agent: str, node: str, question: str, session: str | None = None) -> s
 
 
 def opened(agent: str, question: str, session: str | None) -> FlowSession:
-    """Answer the person's `session` with `agent`, caught up with Flow's server, or a new one titled `question`."""
+    """Answer the person's `session`, caught up with Flow's server, or a new one with `agent` titled `question`."""
     if not session:
-        (found,) = (item for item in agents() if item.name == agent)
-        return found.new_session(title=question[:TITLE_MAX])
+        return new_session(agent, title=question[:TITLE_MAX])
 
-    flow_session = load_session(session, agent=agent)
+    flow_session = frappe.get_doc("Flow Session", session)
     sync_with_retry(flow_session)
     return flow_session
 
