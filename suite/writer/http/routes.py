@@ -16,6 +16,7 @@ from suite import drive
 from suite.composition.http import Route, refuse, skill_guide
 from suite.content import log
 from suite.content.conversions import ConversionStatus, conversion_status
+from suite.writer import ask
 from suite.writer import content as writer_content
 from suite.writer.api.docs import OldBody, VersionConversion, convert_version, old_body
 from suite.writer.content import markdown as markdown_body
@@ -68,6 +69,14 @@ class ConvertVersion(TypedDict):
     seq: int
 
 
+class AskQuestion(TypedDict):
+    question: str
+
+
+class FlowStatus(TypedDict):
+    ready: bool
+
+
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 @read_limit
 def document(name: str) -> WriterRow:
@@ -105,6 +114,7 @@ def document_settings(name: str, data: str) -> None:
 
 
 WRITE_REFUSALS = (markdown_body.MarkdownRefused, markdown_body.WriteRefused, markdown_body.WriteBusy)
+ASK_REFUSALS = (ask.FlowNotReady,)
 
 Given = str | int | float | bool | list | dict | None
 MODES: tuple[Literal["replace", "append"], ...] = ("replace", "append")
@@ -117,7 +127,7 @@ def refusing(handler: Callable) -> Callable:
     def answered(*args: object, **kwargs: object) -> object:
         try:
             return handler(*args, **kwargs)
-        except WRITE_REFUSALS as refusal:
+        except (*WRITE_REFUSALS, *ASK_REFUSALS) as refusal:
             refuse(type(refusal), str(refusal), retry_ms=getattr(refusal, "retry_ms", None))
         except frappe.ValidationError as refusal:
             drive.throw_again(refusal)
@@ -155,6 +165,45 @@ def document_write(node: str, markdown: Given = None, mode: Given = None) -> Wri
     return {**drive.get_node(node), "rev": rev}
 
 
+@frappe.whitelist(methods=["GET"])
+@read_limit
+def flow_status() -> FlowStatus:
+    """Answer whether Flow can answer questions here, so the page shows its rows only then."""
+    return {"ready": ask.ready()}
+
+
+@frappe.whitelist(methods=["POST"])
+@write_limit
+@refusing
+def ask_start(node: str, question: Given = None) -> ask.AskState:
+    """Ask Flow a question about a document."""
+    return ask.ask(node, text(question, "question"))
+
+
+@frappe.whitelist(methods=["GET"])
+@read_limit
+@refusing
+def ask_state(session: str) -> ask.AskState:
+    """Answer where the person's question stands, and its answer once Flow has one."""
+    return ask.state(session)
+
+
+@frappe.whitelist(methods=["POST"])
+@write_limit
+@refusing
+def ask_follow_up(session: str, question: Given = None) -> ask.AskState:
+    """Ask a follow-up question about the same document."""
+    return ask.follow_up(session, text(question, "question"))
+
+
+@frappe.whitelist(methods=["POST"])
+@write_limit
+@refusing
+def ask_stop(session: str) -> ask.AskState:
+    """Stop Flow answering the person's question."""
+    return ask.stop(session)
+
+
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 @read_limit
 def agent_guide() -> Response:
@@ -178,6 +227,8 @@ MARKDOWN_ERRORS = (
     drive.DriveLinkExpired,
     *WRITE_REFUSALS,
 )
+
+ASK_ERRORS = (drive.DriveError, drive.DriveNotFound, frappe.RateLimitExceededError, *ASK_REFUSALS)
 
 ROUTES = (
     Route(
@@ -219,6 +270,53 @@ ROUTES = (
         errors=MARKDOWN_ERRORS,
         kind="mutation",
         public_name="documents.write",
+    ),
+    Route(
+        "GET",
+        "flow-status",
+        "flow_status",
+        output=FlowStatus,
+        errors=(frappe.RateLimitExceededError,),
+        kind="query",
+        public_name="flow.status",
+    ),
+    Route(
+        "POST",
+        "documents/{node}/asks",
+        "ask_start",
+        body=AskQuestion,
+        output=ask.AskState,
+        errors=ASK_ERRORS,
+        kind="mutation",
+        public_name="asks.create",
+    ),
+    Route(
+        "GET",
+        "asks/{session}",
+        "ask_state",
+        output=ask.AskState,
+        errors=(drive.DriveNotFound, frappe.RateLimitExceededError),
+        kind="query",
+        public_name="asks.get",
+    ),
+    Route(
+        "POST",
+        "asks/{session}/questions",
+        "ask_follow_up",
+        body=AskQuestion,
+        output=ask.AskState,
+        errors=ASK_ERRORS,
+        kind="mutation",
+        public_name="asks.followUp",
+    ),
+    Route(
+        "POST",
+        "asks/{session}/stop",
+        "ask_stop",
+        output=ask.AskState,
+        errors=(drive.DriveError, drive.DriveNotFound, frappe.RateLimitExceededError, ask.FlowNotReady),
+        kind="mutation",
+        public_name="asks.stop",
     ),
     Route(
         "GET",
