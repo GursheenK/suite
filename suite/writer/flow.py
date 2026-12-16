@@ -3,14 +3,19 @@
 Only the `flow_agents` hook and `suite.writer.ask` load this, so Suite works with no Flow.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Annotated
 
 import frappe
 from frappe import _
 from frappe.flow import Agent, ToolContext, tool
-from frappe.flow.lib.session import FlowServerDown
+from frappe.flow.doctype.flow_session.flow_session import FlowSession
+from frappe.flow.lib.session import FlowServerDown, load_session, sync_with_retry
 
 from suite.writer import ask, catch_up, presentation, summary
+
+TITLE_MAX = 200
 
 ASK_INSTRUCTIONS = """\
 You answer one question about one Writer document: the one the person has open.
@@ -188,12 +193,34 @@ def agents() -> list[Agent]:
 
 def start(agent: str, node: str, question: str, session: str | None = None) -> str:
     """Ask `agent` `question` about `node` as the person, in their `session` or a new one, and answer its name."""
-    raise ask.NotSupportedYet(_("Flow can't run a session for a Website User yet"))
+    with reached():
+        flow_session = opened(agent, question, session)
+        flow_session.chat(question, reference_doctype=ask.NODE, reference_name=node)
+
+    return flow_session.name
+
+
+def opened(agent: str, question: str, session: str | None) -> FlowSession:
+    """Answer the person's `session` with `agent`, caught up with Flow's server, or a new one titled `question`."""
+    if not session:
+        (found,) = (item for item in agents() if item.name == agent)
+        return found.new_session(title=question[:TITLE_MAX])
+
+    flow_session = load_session(session, agent=agent)
+    sync_with_retry(flow_session)
+    return flow_session
 
 
 def stop(session: str) -> None:
     """Stop the turn Flow is running in `session`."""
-    try:
+    with reached():
         frappe.get_doc("Flow Session", session).abort()
+
+
+@contextmanager
+def reached() -> Iterator[None]:
+    """Refuse as not ready while Flow's server is down."""
+    try:
+        yield
     except FlowServerDown as down:
         raise ask.FlowNotReady(_("Flow is not running. Try again in a minute.")) from down

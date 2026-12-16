@@ -322,7 +322,7 @@ export type AskStartOutput = {
 }
 
 export type AskStartError =
-  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
 
 const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartError> = {
   id: 'ask_start',
@@ -335,13 +335,7 @@ const operationAskStart: MutationRef<AskStartInput, AskStartOutput, AskStartErro
   pathParams: ['node'],
   nodeParams: ['node'],
   entity: null,
-  errors: [
-    'DriveError',
-    'DriveNotFound',
-    'RateLimitExceededError',
-    'FlowNotReady',
-    'NotSupportedYet',
-  ],
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
   loadValidators: async () => (await import('./validators')).operationAskStart,
 }
 
@@ -375,7 +369,7 @@ export type AskSumUpOutput = {
 }
 
 export type AskSumUpError =
-  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
 
 const operationAskSumUp: MutationRef<AskSumUpInput, AskSumUpOutput, AskSumUpError> = {
   id: 'ask_sum_up',
@@ -388,13 +382,7 @@ const operationAskSumUp: MutationRef<AskSumUpInput, AskSumUpOutput, AskSumUpErro
   pathParams: ['node'],
   nodeParams: ['node'],
   entity: null,
-  errors: [
-    'DriveError',
-    'DriveNotFound',
-    'RateLimitExceededError',
-    'FlowNotReady',
-    'NotSupportedYet',
-  ],
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
   loadValidators: async () => (await import('./validators')).operationAskSumUp,
 }
 
@@ -431,7 +419,7 @@ export type AskCatchUpOutput = {
 }
 
 export type AskCatchUpError =
-  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
 
 const operationAskCatchUp: MutationRef<AskCatchUpInput, AskCatchUpOutput, AskCatchUpError> = {
   id: 'ask_catch_up',
@@ -444,13 +432,7 @@ const operationAskCatchUp: MutationRef<AskCatchUpInput, AskCatchUpOutput, AskCat
   pathParams: ['node'],
   nodeParams: ['node'],
   entity: null,
-  errors: [
-    'DriveError',
-    'DriveNotFound',
-    'RateLimitExceededError',
-    'FlowNotReady',
-    'NotSupportedYet',
-  ],
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
   loadValidators: async () => (await import('./validators')).operationAskCatchUp,
 }
 
@@ -514,7 +496,7 @@ export type PresentationMakeOutput = {
 }
 
 export type PresentationMakeError =
-  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
 
 const operationPresentationMake: MutationRef<
   PresentationMakeInput,
@@ -531,13 +513,7 @@ const operationPresentationMake: MutationRef<
   pathParams: ['node'],
   nodeParams: ['node'],
   entity: null,
-  errors: [
-    'DriveError',
-    'DriveNotFound',
-    'RateLimitExceededError',
-    'FlowNotReady',
-    'NotSupportedYet',
-  ],
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
   loadValidators: async () => (await import('./validators')).operationPresentationMake,
 }
 
@@ -620,7 +596,7 @@ export type AskFollowUpOutput = {
 }
 
 export type AskFollowUpError =
-  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady' | 'NotSupportedYet'
+  'DriveError' | 'DriveNotFound' | 'RateLimitExceededError' | 'FlowNotReady'
 
 const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, AskFollowUpError> = {
   id: 'ask_follow_up',
@@ -633,13 +609,7 @@ const operationAskFollowUp: MutationRef<AskFollowUpInput, AskFollowUpOutput, Ask
   pathParams: ['session'],
   nodeParams: [],
   entity: null,
-  errors: [
-    'DriveError',
-    'DriveNotFound',
-    'RateLimitExceededError',
-    'FlowNotReady',
-    'NotSupportedYet',
-  ],
+  errors: ['DriveError', 'DriveNotFound', 'RateLimitExceededError', 'FlowNotReady'],
   loadValidators: async () => (await import('./validators')).operationAskFollowUp,
 }
 

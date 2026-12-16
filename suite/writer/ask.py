@@ -3,9 +3,10 @@
 Each Suite agent on Flow, Ask, Sum up the comments, Catch me up and Make a presentation, starts, stops and
 answers its state here.
 
-People stay Website Users with no Flow permissions. Suite checks the document, and Flow runs the tools
-as the session's owner. They can't read the session themselves, so its state is answered here, to its
-owner only. Someone else's session, or one on a document the person can no longer read, is not found.
+People stay Website Users. Suite User reads Flow's agents and models and their own sessions and runs,
+but can't start a session through Flow: Suite checks the document and starts it as them, and Flow runs
+the tools as the session's owner. Its state is answered here, to its owner only. Someone else's session,
+or one on a document the person can no longer read, is not found.
 """
 
 import importlib
@@ -16,6 +17,7 @@ from typing import Literal, TypedDict
 
 import frappe
 from frappe import _
+from frappe.permissions import add_permission, update_permission_property
 
 from suite import drive
 from suite.writer.content import EDITOR
@@ -34,18 +36,19 @@ WATCHED = 5
 QUESTION_MAX = 2000
 HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
 STATUS: dict[str, Literal["working", "answered"]] = {"Running": "working", "Completed": "answered"}
+ROLE = "Suite User"
+FLOW_RIGHTS = {
+    "Flow Agent": (),
+    "Flow Model": (),
+    "Flow Session": ("write", "if_owner"),
+    "Flow Run": ("if_owner",),
+}
 
 
 class FlowNotReady(frappe.ValidationError):
     """Flow isn't set up on this site, or its server is down."""
 
     http_status_code = 503
-
-
-class NotSupportedYet(frappe.ValidationError):
-    """Flow can't yet run a session for a person who holds no Flow permissions."""
-
-    http_status_code = 501
 
 
 class SummedThread(TypedDict):
@@ -83,6 +86,19 @@ class AskState(TypedDict):
     more: int
     catch_up: CaughtUp | None
     presentation: Presenting | None
+
+
+def allow_asks() -> None:
+    """Give Suite User the Flow rows to ask as themselves, once Frappe ships Flow."""
+    if not frappe.db.exists("DocType", "Flow Session"):
+        return
+
+    for doctype, rights in FLOW_RIGHTS.items():
+        if not frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": ROLE, "permlevel": 0}):
+            add_permission(doctype, ROLE)
+
+        for right in rights:
+            update_permission_property(doctype, ROLE, 0, right, 1)
 
 
 def ready(agent: str = AGENT) -> bool:

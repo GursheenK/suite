@@ -1308,8 +1308,7 @@
         "DriveError",
         "DriveNotFound",
         "RateLimitExceededError",
-        "FlowNotReady",
-        "NotSupportedYet"
+        "FlowNotReady"
       ],
       "entity": null,
       "nodeParams": [
@@ -1562,8 +1561,7 @@
         "DriveError",
         "DriveNotFound",
         "RateLimitExceededError",
-        "FlowNotReady",
-        "NotSupportedYet"
+        "FlowNotReady"
       ],
       "entity": null,
       "nodeParams": [
@@ -1816,8 +1814,7 @@
         "DriveError",
         "DriveNotFound",
         "RateLimitExceededError",
-        "FlowNotReady",
-        "NotSupportedYet"
+        "FlowNotReady"
       ],
       "entity": null,
       "nodeParams": [
@@ -2133,8 +2130,7 @@
         "DriveError",
         "DriveNotFound",
         "RateLimitExceededError",
-        "FlowNotReady",
-        "NotSupportedYet"
+        "FlowNotReady"
       ],
       "entity": null,
       "nodeParams": [
@@ -2648,8 +2644,7 @@
         "DriveError",
         "DriveNotFound",
         "RateLimitExceededError",
-        "FlowNotReady",
-        "NotSupportedYet"
+        "FlowNotReady"
       ],
       "entity": null,
       "nodeParams": [],
