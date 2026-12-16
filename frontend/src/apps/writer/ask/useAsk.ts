@@ -90,8 +90,7 @@ function start(
   question: string,
   begin: (node: string) => Promise<Asked>,
 ) {
-  thread.earlier.value = []
-  thread.offered.value = null
+  close(thread)
   const node = thread.session.nodeId
   return send(thread, { kind, session: '', question }, () => begin(node))
 }

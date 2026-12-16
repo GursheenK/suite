@@ -75,8 +75,14 @@ it('shows only the latest ask, and stops an ask it replaced, closed or was told 
   mutation.mockResolvedValueOnce({ session: 's3', kind: 'ask', status: 'working' })
   thread.ask('Who pays?')
   await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s3'))
+  mutation
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ session: 's8', kind: 'ask', status: 'working' })
+  thread.ask('Who signs?')
+  expect(mutation).toHaveBeenCalledWith('stop', { session: 's3' }, expect.anything())
+  await vi.waitFor(() => expect(thread.latest.value?.session).toBe('s8'))
   thread.close()
-  expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's3' }, expect.anything())
+  expect(mutation).toHaveBeenLastCalledWith('stop', { session: 's8' }, expect.anything())
 
   const unseen = held()
   mutation.mockReturnValueOnce(unseen.promise)
