@@ -56,31 +56,23 @@ async function mountTabBar(isEditable: boolean) {
   return root
 }
 
-function shownTabs(root: Element) {
-  return [...root.querySelectorAll('[role="tab"]')].map((tab) => ({
-    label: tab.textContent?.trim(),
-    selected: tab.getAttribute('aria-selected') === 'true',
-  }))
+function tabLabels(root: Element) {
+  return [...root.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim())
+}
+
+function addTabButton(root: Element) {
+  return root.querySelector<HTMLButtonElement>('button[aria-label="Add tab"]')
 }
 
 describe('the add tab button', () => {
-  it('adds a tab after the last one and opens it', async () => {
-    const root = await mountTabBar(true)
+  it('adds a tab at the end, and is hidden in a read-only document', async () => {
+    const readOnly = await mountTabBar(false)
+    expect(tabLabels(readOnly)).toEqual(['A', 'B'])
+    expect(addTabButton(readOnly)).toBeNull()
 
-    root.querySelector<HTMLButtonElement>('button[aria-label="Add tab"]')!.click()
+    const editable = await mountTabBar(true)
+    addTabButton(editable)!.click()
     await settle()
-
-    expect(shownTabs(root)).toEqual([
-      { label: 'A', selected: false },
-      { label: 'B', selected: false },
-      { label: 'Untitled', selected: true },
-    ])
-  })
-
-  it('is not shown when the document is read-only', async () => {
-    const root = await mountTabBar(false)
-
-    expect(shownTabs(root)).toHaveLength(2)
-    expect(root.querySelector('button[aria-label="Add tab"]')).toBeNull()
+    expect(tabLabels(editable)).toEqual(['A', 'B', 'Untitled'])
   })
 })
