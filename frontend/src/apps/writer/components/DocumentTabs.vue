@@ -10,7 +10,7 @@
       class="min-w-0"
       @update:model-value="selectTab(String($event))"
     >
-      <div class="min-w-0 overflow-x-auto [scrollbar-width:none]">
+      <div ref="strip" class="min-w-0 overflow-x-auto [scrollbar-width:none]">
         <TabList variant="ghost" size="sm">
           <template v-for="(tab, index) in tabs" :key="tab.id">
             <span v-if="isDropBefore(index)" class="drop-mark" aria-hidden="true" />
@@ -69,7 +69,7 @@ import {
   vOnOutsideClick,
   type ContextMenuOptions,
 } from 'frappe-ui'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import { useDocumentTabs } from './useDocumentTabs'
 
@@ -84,6 +84,28 @@ const isRenameReady = ref(false)
 function isRenaming(id: string) {
   return renamingId.value === id && isRenameReady.value
 }
+
+const strip = useTemplateRef<HTMLElement>('strip')
+const openTab = computed(() => tabs.value.find((tab) => tab.id === activeTabId.value))
+
+function scrollStripToOpenTab() {
+  const trigger = strip.value?.querySelector('[role="tab"][aria-selected="true"]')
+  if (!strip.value || !trigger || isRenameReady.value) {
+    return
+  }
+
+  const stripBox = strip.value.getBoundingClientRect()
+  const tabBox = trigger.getBoundingClientRect()
+  if (tabBox.left < stripBox.left) {
+    strip.value.scrollLeft += tabBox.left - stripBox.left
+  } else if (tabBox.right > stripBox.right) {
+    strip.value.scrollLeft += tabBox.right - stripBox.right
+  }
+}
+
+watch([() => openTab.value?.id, () => openTab.value?.label, isRenameReady], scrollStripToOpenTab, {
+  flush: 'post',
+})
 
 const vSelectOnMount = {
   mounted(input: HTMLInputElement) {
