@@ -103,9 +103,13 @@ export function tabIdAt(doc: PMNode, pos: number): string {
   return block.attrs.id
 }
 
+function tabOrder({ node }: TabMatch, index: number): number {
+  return node.attrs.order ?? index
+}
+
 export const orderedTabs = (doc: PMNode): TabMatch[] =>
   tabsIn(doc)
-    .map((tab, index) => ({ tab, index, order: tab.node.attrs.order ?? index }))
+    .map((tab, index) => ({ tab, index, order: tabOrder(tab, index) }))
     .sort((a, b) => a.order - b.order || a.index - b.index)
     .map(({ tab }) => tab)
 
@@ -400,7 +404,10 @@ export const TabsExtension = TabNode.extend({
           if (dispatch) {
             if (!attrs.id) attrs.id = randomId()
             if (!attrs.label) attrs.label = UNNAMED_TAB
-            if (attrs.order === undefined) attrs.order = tabsIn(state.doc).length
+
+            if (attrs.order === undefined) {
+              attrs.order = Math.max(-1, ...tabsIn(state.doc).map(tabOrder)) + 1
+            }
 
             const paragraphType = this.editor.schema.nodes.paragraph
             const tab = this.editor.schema.nodes.tab.create(attrs, paragraphType.create())

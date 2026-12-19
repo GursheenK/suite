@@ -84,6 +84,18 @@ describe('tab reordering', () => {
   })
 })
 
+describe('creating a tab', () => {
+  it('adds it last after earlier tabs were deleted', () => {
+    const editor = makeEditor(['a', 'b', 'c', 'd'])
+    editor.commands.deleteTab('tab-a')
+    editor.commands.deleteTab('tab-b')
+
+    editor.commands.createTab()
+
+    expect(labelsOf(editor)).toEqual(['c', 'd', 'Untitled'])
+  })
+})
+
 describe('tab id integrity', () => {
   it('refuses a transaction that duplicates a tab id', () => {
     const editor = makeEditor(['a', 'b'])
