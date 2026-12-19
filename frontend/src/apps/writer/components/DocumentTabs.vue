@@ -49,10 +49,11 @@
     </Tabs>
     <Button
       v-if="editable"
-      class="ml-1 shrink-0"
+      class="ms-1 shrink-0"
       variant="ghost"
       icon="lucide-plus"
       :aria-label="__('Add tab')"
+      :tooltip="__('Add tab')"
       @click="editor.commands.createTab()"
     />
   </div>
